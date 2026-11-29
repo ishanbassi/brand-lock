@@ -28,6 +28,7 @@ export class AdminPortalShellComponent {
   navItems: NavItem[] = [
     { label: 'Dashboard',    icon: '📊', route: '/admin-portal/dashboard' },
     { label: 'Leads',        icon: '🎯', route: '/admin-portal/leads' },
+    { label: 'Email Marketing', icon: '', route: '/admin-portal/email-marketing' },
     { label: 'Applications', icon: '™️', route: '/admin-portal/trademarks' },
     { label: 'E-filing',     icon: '🖊️', route: '/admin-portal/efiling' },
     { label: 'Documents',    icon: '📄', route: '/admin-portal/documents' },

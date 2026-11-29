@@ -1,0 +1,48 @@
+<div class="admin-page marketing-page">
+  <div class="page-header">
+    <div>
+      <h1>Email marketing</h1>
+      <p>Control promotional email to leads from one place.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="loading-copy">Loading settings…</p>
+  } @else {
+    <section class="marketing-control" aria-labelledby="campaign-heading">
+      <div class="control-copy">
+        <h2 id="campaign-heading">Lead marketing campaign</h2>
+        <p>
+          Sends the scheduled lead nurture sequence and any manual pharma offer emails. When paused,
+          no promotional lead email is sent.
+        </p>
+      </div>
+
+      <label class="toggle-control" [class.is-saving]="saving()">
+        <input
+          type="checkbox"
+          [checked]="enabled()"
+          [disabled]="saving()"
+          (change)="updateEnabled($any($event.target).checked)"
+          aria-describedby="campaign-status"
+        />
+        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+        <span class="toggle-label">{{ enabled() ? 'Enabled' : 'Paused' }}</span>
+      </label>
+
+      <p id="campaign-status" class="status" [class.status-enabled]="enabled()">
+        @if (saving()) {
+          Saving change…
+        } @else if (enabled()) {
+          Promotional lead emails are currently enabled.
+        } @else {
+          Promotional lead emails are currently paused.
+        }
+      </p>
+    </section>
+  }
+
+  @if (error()) {
+    <p class="alert-error" role="alert">{{ error() }}</p>
+  }
+</div>

@@ -17,6 +17,11 @@ export const adminPortalRoutes: Routes = [
     title: 'Lead | Admin',
   },
   {
+    path: 'email-marketing',
+    loadComponent: () => import('./email-marketing/admin-email-marketing.component').then(m => m.AdminEmailMarketingComponent),
+    title: 'Email Marketing | Admin',
+  },
+  {
     path: 'trademarks',
     loadComponent: () => import('./trademarks/admin-trademarks.component').then(m => m.AdminTrademarksComponent),
     title: 'Applications | Admin',

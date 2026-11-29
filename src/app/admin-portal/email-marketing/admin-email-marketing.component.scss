@@ -1,0 +1,112 @@
+.marketing-page {
+  max-width: 900px;
+}
+
+.marketing-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem 2rem;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.control-copy h2 {
+  margin: 0 0 0.5rem;
+  color: #1e293b;
+  font-size: 1.1rem;
+}
+
+.control-copy p,
+.status,
+.loading-copy {
+  margin: 0;
+  color: #475569;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.toggle-control {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 0.65rem;
+  color: #334155;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.toggle-control input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  inline-size: 2.8rem;
+  block-size: 1.55rem;
+  padding: 0.16rem;
+  border-radius: 999px;
+  background: #94a3b8;
+  transition: background-color 160ms ease-out;
+}
+
+.toggle-thumb {
+  inline-size: 1.23rem;
+  block-size: 1.23rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  transition: transform 160ms ease-out;
+}
+
+.toggle-control input:checked + .toggle-track {
+  background: #059669;
+}
+
+.toggle-control input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(1.23rem);
+}
+
+.toggle-control input:focus-visible + .toggle-track {
+  outline: 3px solid rgba(14, 165, 233, 0.45);
+  outline-offset: 3px;
+}
+
+.toggle-control input:disabled + .toggle-track,
+.toggle-control.is-saving {
+  cursor: wait;
+  opacity: 0.68;
+}
+
+.status {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.status-enabled {
+  color: #047857;
+}
+
+.alert-error {
+  margin: 1.25rem 0 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .marketing-control {
+    grid-template-columns: 1fr;
+  }
+}
