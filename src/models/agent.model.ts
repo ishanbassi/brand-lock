@@ -446,6 +446,8 @@ export interface AgentDocument {
   documentDate?: string;
   uploadedBy?: string;
   uploadedDate?: string;
+  registryCategory?: string | null;
+  registryMetadata?: string | null;
 }
 
 /** One document in the portfolio-wide library, carrying the mark it belongs to. */

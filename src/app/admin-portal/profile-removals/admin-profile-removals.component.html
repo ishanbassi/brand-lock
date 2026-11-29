@@ -1,8 +1,8 @@
 <div class="admin-page">
   <div class="page-header">
     <div>
-      <h1 class="page-title">Public Profile Removals</h1>
-      <p class="page-sub">Take an address-scoped proprietor portfolio offline without deleting the underlying registry records.</p>
+      <h1 class="page-title">Public Page Removals</h1>
+      <p class="page-sub">Take a proprietor portfolio or one trademark detail page offline without deleting the underlying registry record.</p>
     </div>
   </div>
 
@@ -14,12 +14,12 @@
   }
 
   <section class="table-card removal-form" aria-labelledby="remove-profile-heading">
-    <h2 id="remove-profile-heading">Remove a public profile</h2>
-    <p class="form-hint">Paste the reported <code>https://trademarx.in/trademarks-by/…</code> URL. Every alternate URL for the same proprietor address will also return <strong>410 Gone</strong>.</p>
+    <h2 id="remove-profile-heading">Remove a public page</h2>
+    <p class="form-hint">Paste either a proprietor profile URL (<code>/trademarks-by/…</code>) or a trademark detail URL (<code>/trademarks/…</code>). Profile removal covers every alternate URL for that proprietor address; detail removal covers that application’s public detail page. Both return <strong>410 Gone</strong>.</p>
 
     <div class="form-group">
-      <label class="form-label" for="profile-url">Public profile URL</label>
-      <input id="profile-url" class="form-control" type="url" inputmode="url" [(ngModel)]="form.url" placeholder="https://trademarx.in/trademarks-by/name/1234567" />
+      <label class="form-label" for="profile-url">Public page URL</label>
+      <input id="profile-url" class="form-control" type="url" inputmode="url" [(ngModel)]="form.url" placeholder="https://trademarx.in/trademarks/mark-class-25-1234567" />
     </div>
     <div class="detail-grid">
       <div class="form-group">
@@ -31,21 +31,22 @@
         <input id="case-reference" class="form-control" type="text" [(ngModel)]="form.caseReference" placeholder="e.g. Google reference ID" />
       </div>
     </div>
-    <button class="btn-primary" [disabled]="saving()" (click)="suppress()">{{ saving() ? 'Removing…' : 'Remove public profile' }}</button>
+    <button class="btn-primary" [disabled]="saving()" (click)="suppress()">{{ saving() ? 'Removing…' : 'Remove public page' }}</button>
   </section>
 
   <section class="table-card" aria-labelledby="active-removals-heading">
     <div class="section-heading">
       <div>
         <h2 id="active-removals-heading">Active removals</h2>
-        <p class="muted">{{ suppressions().length }} active profile{{ suppressions().length === 1 ? '' : 's' }} excluded from public access and sitemap output.</p>
+        <p class="muted">{{ suppressions().length }} public page{{ suppressions().length === 1 ? '' : 's' }} excluded from access and sitemap output.</p>
       </div>
     </div>
     <div class="table-scroll">
       <table class="data-table">
         <thead>
           <tr>
-            <th>Profile</th>
+            <th>Page</th>
+            <th>Type</th>
             <th>Reason / reference</th>
             <th>Removed</th>
             <th></th>
@@ -57,11 +58,12 @@
               <tr class="skeleton-row"><td colspan="4"><div class="skeleton-line"></div></td></tr>
             }
           } @else if (suppressions().length === 0) {
-            <tr><td colspan="4" class="empty-cell">No public profile removals are active.</td></tr>
+            <tr><td colspan="5" class="empty-cell">No public page removals are active.</td></tr>
           } @else {
-            @for (suppression of suppressions(); track suppression.id) {
+            @for (suppression of suppressions(); track suppression.target + ':' + suppression.id) {
               <tr>
                 <td><a class="cell-strong profile-link" [href]="suppression.url" target="_blank" rel="noopener">{{ suppression.url }}</a></td>
+                <td><span class="page-type">{{ targetLabel(suppression) }}</span></td>
                 <td>
                   <div class="stacked">
                     <span>{{ suppression.reason || '—' }}</span>

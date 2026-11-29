@@ -168,7 +168,7 @@ describe('AgentSearchReportComponent', () => {
   it('opens a result in the Agent Portal trademark detail route', () => {
     component.openDetails(row);
 
-    expect(router.navigate).toHaveBeenCalledWith(['/agent-portal/trademarks', row.trademarkId]);
+    expect(router.navigate).toHaveBeenCalledWith(['/agent-portal/trademarks', row.trademarkId], { queryParams: { from: 'search-report' } });
   });
 
   it('includes every on-screen result field in the printable PDF markup', () => {

@@ -1,11 +1,16 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import {
   AdminPublicProfileSuppressionService,
   IPublicProfileSuppression,
   NewPublicProfileSuppression,
 } from '../services/admin-public-profile-suppression.service';
+import {
+  AdminPublicTrademarkSuppressionService,
+  IPublicTrademarkSuppression,
+} from '../services/admin-public-trademark-suppression.service';
 
 type RemovalForm = {
   url: string;
@@ -16,6 +21,9 @@ type RemovalForm = {
 function emptyForm(): RemovalForm {
   return { url: '', reason: '', caseReference: '' };
 }
+
+type RemovalTarget = 'profile' | 'trademark';
+type PublicRemoval = (IPublicProfileSuppression | IPublicTrademarkSuppression) & { target: RemovalTarget };
 
 /**
  * A narrow operational control for honouring a public-profile removal request.
@@ -30,8 +38,9 @@ function emptyForm(): RemovalForm {
 })
 export class AdminProfileRemovalsComponent implements OnInit {
   private readonly suppressionService = inject(AdminPublicProfileSuppressionService);
+  private readonly trademarkSuppressionService = inject(AdminPublicTrademarkSuppressionService);
 
-  suppressions = signal<IPublicProfileSuppression[]>([]);
+  suppressions = signal<PublicRemoval[]>([]);
   loading = signal(true);
   saving = signal(false);
   restoringId = signal<number | null>(null);
@@ -46,9 +55,12 @@ export class AdminProfileRemovalsComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set('');
-    this.suppressionService.list().subscribe({
-      next: items => {
-        this.suppressions.set(items ?? []);
+    forkJoin({ profiles: this.suppressionService.list(), trademarks: this.trademarkSuppressionService.list() }).subscribe({
+      next: ({ profiles, trademarks }) => {
+        this.suppressions.set([
+          ...(profiles ?? []).map(item => ({ ...item, target: 'profile' as const })),
+          ...(trademarks ?? []).map(item => ({ ...item, target: 'trademark' as const })),
+        ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
         this.loading.set(false);
       },
       error: () => {
@@ -60,7 +72,7 @@ export class AdminProfileRemovalsComponent implements OnInit {
 
   suppress(): void {
     if (!this.form.url.trim()) {
-      this.error.set('Enter the exact Trademarx proprietor-profile URL to remove.');
+      this.error.set('Enter the exact Trademarx public profile or trademark detail-page URL to remove.');
       return;
     }
 
@@ -71,12 +83,22 @@ export class AdminProfileRemovalsComponent implements OnInit {
       reason: this.form.reason.trim() || null,
       caseReference: this.form.caseReference.trim() || null,
     };
-    this.suppressionService.suppress(request).subscribe({
+    const target = this.removalTarget(this.form.url);
+    if (!target) {
+      this.error.set('Use a public URL under /trademarks-by/ or /trademarks/.');
+      this.saving.set(false);
+      return;
+    }
+    const service = target === 'profile' ? this.suppressionService : this.trademarkSuppressionService;
+    service.suppress(request).subscribe({
       next: suppression => {
-        this.suppressions.update(items => [suppression, ...items.filter(item => item.id !== suppression.id)]);
+        const item: PublicRemoval = { ...suppression, target };
+        this.suppressions.update(items => [item, ...items.filter(existing => !(existing.target === target && existing.id === item.id))]);
         this.form = emptyForm();
         this.saving.set(false);
-        this.success.set('The public profile now returns 410 Gone and is excluded from the sitemap.');
+        this.success.set(target === 'profile'
+          ? 'The public profile now returns 410 Gone and is excluded from the sitemap.'
+          : 'The trademark detail page now returns 410 Gone and is excluded from the sitemap.');
       },
       error: response => {
         this.error.set(response?.error?.detail || response?.error?.message || 'Could not remove that public profile.');
@@ -85,19 +107,37 @@ export class AdminProfileRemovalsComponent implements OnInit {
     });
   }
 
-  restore(suppression: IPublicProfileSuppression): void {
+  restore(suppression: PublicRemoval): void {
     this.restoringId.set(suppression.id);
     this.error.set('');
-    this.suppressionService.restore(suppression.id).subscribe({
+    const service = suppression.target === 'profile' ? this.suppressionService : this.trademarkSuppressionService;
+    service.restore(suppression.id).subscribe({
       next: () => {
-        this.suppressions.update(items => items.filter(item => item.id !== suppression.id));
+        this.suppressions.update(items => items.filter(item => !(item.target === suppression.target && item.id === suppression.id)));
         this.restoringId.set(null);
-        this.success.set('The public profile has been restored and may be included in future sitemap output.');
+        this.success.set(suppression.target === 'profile'
+          ? 'The public profile has been restored and may be included in future sitemap output.'
+          : 'The trademark detail page has been restored and may be included in future sitemap output.');
       },
       error: () => {
         this.error.set('Could not restore that public profile.');
         this.restoringId.set(null);
       },
     });
+  }
+
+  targetLabel(suppression: PublicRemoval): string {
+    return suppression.target === 'profile' ? 'Proprietor profile' : 'Trademark detail';
+  }
+
+  private removalTarget(url: string): RemovalTarget | null {
+    try {
+      const path = new URL(url.trim()).pathname;
+      if (/^\/trademarks-by\/[^/]+\/\d+\/?$/.test(path)) return 'profile';
+      if (/^\/trademarks\/[^/]+\/?$/.test(path)) return 'trademark';
+    } catch {
+      // The API reports detailed validation errors for otherwise valid-looking URLs.
+    }
+    return null;
   }
 }

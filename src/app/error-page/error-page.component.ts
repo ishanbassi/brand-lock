@@ -40,7 +40,9 @@ export class ErrorPageComponent implements OnInit, OnDestroy {
     // site funnels through this component (the ** route redirects here, and the trends
     // pages navigate here when their API 404s), so this one line is what stops Google
     // classifying the whole set as soft 404s.
-    this.ssrStatus.setStatus(this.code);
+    // A page that deliberately became unavailable (410) navigates here for the familiar
+    // error view. Keep its stronger status instead of reducing it to a generic 404.
+    this.ssrStatus.setStatus(this.ssrStatus.getStatus() ?? this.code);
     // A 403 always means somebody is signed in but in the wrong portal, so offer the
     // portal their role does own rather than a generic "go home".
     this.portalRoute = this.authService.hasValidToken() ? `/${this.authService.homeRoute()}` : null;

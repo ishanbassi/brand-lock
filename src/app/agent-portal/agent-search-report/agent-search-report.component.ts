@@ -621,7 +621,7 @@ export class AgentSearchReportComponent implements OnInit {
   }
 
   openDetails(row: SearchReportRow): void {
-    void this.router.navigate(['/agent-portal/trademarks', row.trademarkId]);
+    void this.router.navigate(['/agent-portal/trademarks', row.trademarkId], { queryParams: { from: 'search-report' } });
   }
 
   previousPage(): void {

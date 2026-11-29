@@ -7,6 +7,7 @@ import { ITrademark } from '../../models/trademark.model';
 import { ToastrService } from 'ngx-toastr';
 import { Subscription, switchMap, take, tap, timer } from 'rxjs';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { MobileBottomNavbarComponent } from '../mobile-bottom-navbar/mobile-bottom-navbar.component';
 import { SearchCtaSectionComponent } from '../search-cta-section/search-cta-section.component';
@@ -17,6 +18,7 @@ import { proprietorUrl } from '../shared/utils/proprietor-slug.util';
 import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 import { EmbedWidgetComponent } from '../embed-widget/embed-widget.component';
 import { TrademarkCertificateDownloadComponent } from '../trademark-certificate-download/trademark-certificate-download.component';
+import { SsrStatusService } from '../shared/services/ssr-status.service';
 
 /** What the "Fetch Latest Status" button is currently reporting. */
 export type RefreshUiState = 'idle' | 'fetching' | 'updated' | 'fresh' | 'busy' | 'failed';
@@ -58,10 +60,12 @@ export class TradmarkDetailComponent implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private title: Title,
     private meta: Meta,
     private trademarkService: TrademarkService,
     private toastService: ToastrService,
+    private ssrStatus: SsrStatusService,
     @Inject(DOCUMENT) private document: Document,
     @Inject(PLATFORM_ID) private platformId: Object,
     private dataUtils:DataUtils
@@ -85,15 +89,23 @@ export class TradmarkDetailComponent implements OnInit, OnDestroy {
           this.whatsappQuery = `Application Number: ${res.body?.applicationNo?.toString()}`
         })
       )
-      .subscribe(res => {
-         this.trademark = res.body;
-         if(this.isBrowser && this.trademark?.faqs){
-          this.faqSchemaScript = document.createElement('script');
-          this.faqSchemaScript.type = 'application/ld+json';
-          this.faqSchemaScript.text = JSON.stringify(this.dataUtils.generateFaqSchema(this.trademark.faqs));
-          document.head.appendChild(this.faqSchemaScript);
-         }
-        })
+      .subscribe({
+        next: res => {
+          this.trademark = res.body;
+          if(this.isBrowser && this.trademark?.faqs){
+            this.faqSchemaScript = document.createElement('script');
+            this.faqSchemaScript.type = 'application/ld+json';
+            this.faqSchemaScript.text = JSON.stringify(this.dataUtils.generateFaqSchema(this.trademark.faqs));
+            document.head.appendChild(this.faqSchemaScript);
+          }
+        },
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 410) {
+            this.ssrStatus.setStatus(410);
+          }
+          this.router.navigateByUrl('/not-found', { skipLocationChange: true });
+        },
+      });
   }
 
   /**

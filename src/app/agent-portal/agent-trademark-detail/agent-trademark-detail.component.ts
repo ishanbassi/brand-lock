@@ -16,6 +16,7 @@ import {
   WatchConflictHistory,
 } from '../../../models/agent.model';
 import { environment } from '../../../environments/environment';
+import { getTrademarkDetailNavigation, TrademarkDetailNavigation } from '../ui/trademark-detail-navigation';
 
 /**
  * Everything about one mark in the agent's portfolio, and the only place its actions live.
@@ -88,6 +89,9 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   // Documents
   documents = signal<AgentDocument[]>([]);
   documentsLoading = signal(false);
+  fetchingRegistryDocuments = signal(false);
+  registryDocumentsMessage = signal('');
+  private registryDocumentsPoll?: Subscription;
   selectedFile: File | null = null;
   uploadMeta = { documentType: 'OTHER', notes: '', documentDate: '' };
   selectedFiles: File[] = [];
@@ -111,13 +115,16 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   /** The mark's public B2/CDN artwork URL. */
   artworkUrl = signal<string | null>(null);
   artworkState = signal<'none' | 'loading' | 'ready' | 'failed'>('none');
+  readonly backNavigation: TrademarkDetailNavigation;
 
   constructor(
     private readonly agentDataService: AgentDataService,
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly trademarkService: TrademarkService,
-  ) {}
+  ) {
+    this.backNavigation = getTrademarkDetailNavigation(this.route.snapshot.queryParamMap.get('from') ?? 'portfolio');
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -178,6 +185,7 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.releaseArtwork();
     this.refreshPoll?.unsubscribe();
+    this.registryDocumentsPoll?.unsubscribe();
   }
 
   private loadArtwork(tm: AgentPortfolioTrademark): void {
@@ -356,7 +364,7 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
     this.agentDataService.deletePortfolioItem(this.trademarkId).subscribe({
       next: () => {
         this.removing.set(false);
-        this.router.navigate(['/agent-portal/portfolio']);
+        this.router.navigate(this.backNavigation.commands);
       },
       error: () => {
         this.removing.set(false);
@@ -397,6 +405,54 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   }
 
   // ── Documents ────────────────────────────────────────────────────────────
+
+  fetchRegistryDocuments(): void {
+    if (this.fetchingRegistryDocuments()) return;
+    this.fetchingRegistryDocuments.set(true);
+    this.registryDocumentsMessage.set('Requesting documents from IP India…');
+    this.agentDataService.requestRegistryDocuments(this.trademarkId).subscribe({
+      next: () => this.pollRegistryDocuments(),
+      error: () => {
+        this.fetchingRegistryDocuments.set(false);
+        this.registryDocumentsMessage.set('Could not request registry documents. Please try again.');
+      },
+    });
+  }
+
+  private pollRegistryDocuments(): void {
+    let settled = false;
+    this.registryDocumentsPoll?.unsubscribe();
+    this.registryDocumentsPoll = timer(5000, 5000).pipe(
+      take(60),
+      switchMap(() => this.agentDataService.registryDocumentsStatus(this.trademarkId)),
+    ).subscribe({
+      next: ({ state }) => {
+        if (state === 'COMPLETED') {
+          settled = true;
+          this.fetchingRegistryDocuments.set(false);
+          this.registryDocumentsMessage.set('Registry documents checked. Available documents are listed below.');
+          this.loadDocuments();
+          this.registryDocumentsPoll?.unsubscribe();
+        } else if (state === 'FAILED' || state === 'NOT_FOUND' || state === 'NONE') {
+          settled = true;
+          this.fetchingRegistryDocuments.set(false);
+          this.registryDocumentsMessage.set('Could not retrieve registry documents. Please try again.');
+          this.registryDocumentsPoll?.unsubscribe();
+        }
+      },
+      error: () => {
+        settled = true;
+        this.fetchingRegistryDocuments.set(false);
+        this.registryDocumentsMessage.set('Could not check the request. Please try again later.');
+      },
+      complete: () => {
+        if (!settled) {
+          this.fetchingRegistryDocuments.set(false);
+          this.registryDocumentsMessage.set('The registry is taking longer than usual. Check the documents again later.');
+        }
+      },
+    });
+  }
 
   loadDocuments(): void {
     const request = ++this.documentLoadRequest;

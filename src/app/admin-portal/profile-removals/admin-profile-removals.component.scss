@@ -34,6 +34,12 @@
   overflow-wrap: anywhere;
 }
 
+.page-type {
+  color: var(--text-muted, #475569);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 .restore-button {
   white-space: nowrap;
 }

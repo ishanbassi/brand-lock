@@ -208,7 +208,9 @@ export class AgentRenewalsComponent implements OnInit {
   clearSelection(): void { this.selected.set(new Set()); }
 
   openMark(item: RenewalRecord): void {
-    if (item.trademarkId) void this.router.navigate(['/agent-portal/portfolio', item.trademarkId]);
+    if (item.trademarkId) void this.router.navigate(['/agent-portal/portfolio', item.trademarkId], {
+      queryParams: { from: this.scope === 'renewals-overdue' ? 'overdue-renewals' : this.scope === 'renewals-upcoming' ? 'upcoming-renewals' : 'renewals' },
+    });
   }
 
   exportSchedule(): void {

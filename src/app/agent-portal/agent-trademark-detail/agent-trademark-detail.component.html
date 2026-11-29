@@ -17,12 +17,12 @@
       >
         <div class="flex items-center gap-space-sm">
           <a
-            routerLink="/agent-portal/portfolio"
+            [routerLink]="backNavigation.commands"
             class="group inline-flex items-center gap-1.5 rounded-lg bg-surface-container-low px-space-sm py-1 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
             ><span
               class="material-symbols-outlined text-[16px] transition-transform group-hover:-translate-x-0.5"
               >arrow_back</span
-            ><span>Back to Portfolio</span></a
+            ><span>{{ backNavigation.label }}</span></a
           >
           <span class="font-label-md text-label-md text-outline-variant"
             >/</span
@@ -437,23 +437,32 @@
                     >folder_managed</span
                   >
                   <h2 class="font-headline-sm text-headline-sm text-on-surface">
-                    Chamber Documents &amp; Private Vault
+                    Documents
                   </h2>
                 </div>
                 <p
                   class="mt-1 font-body-sm text-body-sm text-on-surface-variant"
                 >
-                  Private to your law practice — never shown on the public
-                  CGPDTM register, and completely confidential.
+                  Your uploads are private to your practice. IP Registry documents are shared.
                 </p>
               </div>
-              <span
-                class="flex items-center gap-1 self-start rounded-full bg-secondary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-secondary-fixed sm:self-auto"
-                ><span class="material-symbols-outlined text-[14px]"
-                  >shield</span
-                >Encrypted 256-bit</span
-              >
+              @if (mark()!.applicationNo) {
+                <button
+                  type="button"
+                  class="flex items-center gap-2 self-start rounded-lg bg-surface-container-low px-space-md py-2 font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container disabled:opacity-60 sm:self-auto"
+                  (click)="fetchRegistryDocuments()"
+                  [disabled]="fetchingRegistryDocuments()"
+                >
+                  <span class="material-symbols-outlined text-[18px]" [class.animate-spin]="fetchingRegistryDocuments()">sync</span>
+                  {{ fetchingRegistryDocuments() ? 'Fetching documents…' : 'Fetch IP Registry documents' }}
+                </button>
+              }
             </div>
+            @if (registryDocumentsMessage()) {
+              <p class="mb-space-sm font-body-sm text-body-sm text-on-surface-variant" role="status" aria-live="polite">
+                {{ registryDocumentsMessage() }}
+              </p>
+            }
             @if (documentsLoading()) {
               <div
                 class="py-space-md font-body-sm text-body-sm text-on-surface-variant"
@@ -501,7 +510,7 @@
                             >
                           }
                           <span
-                            >Uploaded
+                            >{{ doc.registryCategory ? 'IP Registry' : 'Uploaded' }}
                             {{
                               doc.uploadedDate
                                 ? (doc.uploadedDate | date: "dd MMM yyyy")
@@ -520,8 +529,9 @@
                       >
                         <span class="material-symbols-outlined text-[18px]"
                           >download</span
-                        ></button
-                      ><button
+                        ></button>
+                      @if (!doc.registryCategory) {
+                      <button
                         class="rounded-lg p-1.5 text-on-surface-variant transition-colors hover:bg-error-container hover:text-error"
                         type="button"
                         title="Delete"
@@ -532,6 +542,7 @@
                           >delete</span
                         >
                       </button>
+                      }
                     </div>
                   </div>
                 }
@@ -670,21 +681,7 @@
                   </p>
                 </div>
               </div>
-              <button
-                class="group flex w-full items-center justify-between rounded-lg bg-surface-container-low p-2.5 text-left font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container"
-                type="button"
-                disabled
-              >
-                <span class="flex items-center gap-2.5"
-                  ><span
-                    class="material-symbols-outlined text-[20px] text-secondary"
-                    >chat</span
-                  ><span>Send WhatsApp Status Update</span></span
-                ><span
-                  class="material-symbols-outlined text-[16px] text-outline"
-                  >chevron_right</span
-                >
-              </button>
+
             </div>
           </section>
           <section
@@ -816,6 +813,7 @@
                   <a
                     class="block rounded-xl bg-surface-container-low p-space-sm transition-colors hover:bg-surface-container"
                     [routerLink]="['/agent-portal/watch/journal/marks', conflict.conflictingTrademarkId]"
+                    [queryParams]="{ from: 'portfolio' }"
                   >
                     <div class="flex items-start justify-between gap-space-sm">
                       <div class="min-w-0 font-body-sm text-body-sm text-on-surface">

@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { EntitlementError, FeatureKey } from '../../models/billing.model';
 import { BillingService } from '../shared/services/billing.service';
+import { SUPPRESS_ENTITLEMENT_PROMPT } from './entitlement-request-context';
 
 /**
  * Turns a 402 from any gated endpoint into an upgrade prompt.
@@ -21,7 +22,7 @@ export const entitlementInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 402) {
+      if (err instanceof HttpErrorResponse && err.status === 402 && !req.context.get(SUPPRESS_ENTITLEMENT_PROMPT)) {
         const problem = toEntitlementError(err.error);
         billing.openUpgrade(problem);
       }

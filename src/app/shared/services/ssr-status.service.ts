@@ -26,4 +26,8 @@ export class SsrStatusService {
       this.context.statusCode = statusCode;
     }
   }
+
+  getStatus(): number | undefined {
+    return this.context?.statusCode;
+  }
 }

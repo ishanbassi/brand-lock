@@ -118,7 +118,7 @@ export class AgentHearingsComponent implements OnInit {
   }
 
   openMark(item: Deadline): void {
-    if (item.trademarkId) void this.router.navigate(['/agent-portal/portfolio', item.trademarkId]);
+    if (item.trademarkId) void this.router.navigate(['/agent-portal/portfolio', item.trademarkId], { queryParams: { from: 'hearings' } });
   }
 
   share(item: Deadline): void {

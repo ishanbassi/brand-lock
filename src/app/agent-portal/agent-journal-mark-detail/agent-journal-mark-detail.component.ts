@@ -9,6 +9,7 @@ import { IconComponent } from '../ui/icon.component';
 import { AgentDataService } from '../../shared/services/agent-data.service';
 import { ExportFormat, ExportMenuComponent } from '../ui/export-menu.component';
 import { fileSlug, saveBlob } from '../ui/save-blob';
+import { getTrademarkDetailNavigation, TrademarkDetailNavigation } from '../ui/trademark-detail-navigation';
 
 type RefreshState = 'idle' | 'fetching' | 'updated' | 'fresh' | 'busy' | 'failed';
 
@@ -32,6 +33,7 @@ export class AgentJournalMarkDetailComponent implements OnInit, OnDestroy {
   exporting = signal<ExportFormat | null>(null);
   readonly baseUrl = environment.BaseApiUrl;
   readonly imageBaseUrl = environment.TrademarkImageBaseUrl;
+  readonly backNavigation: TrademarkDetailNavigation;
   private refreshPoll?: Subscription;
   private readonly pollIntervalMs = 5000;
   private readonly maxPolls = 60;
@@ -40,7 +42,9 @@ export class AgentJournalMarkDetailComponent implements OnInit, OnDestroy {
     private readonly route: ActivatedRoute,
     private readonly trademarkService: TrademarkService,
     private readonly agentDataService: AgentDataService,
-  ) {}
+  ) {
+    this.backNavigation = getTrademarkDetailNavigation(this.route.snapshot.queryParamMap.get('from'));
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

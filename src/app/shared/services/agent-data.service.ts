@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import {
   HttpClient,
+  HttpContext,
   HttpEvent,
   HttpEventType,
   HttpParams,
@@ -8,6 +9,7 @@ import {
 } from '@angular/common/http';
 import { filter, map, Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SUPPRESS_ENTITLEMENT_PROMPT } from '../../interceptor/entitlement-request-context';
 import {
   AgentClaimRequest,
   AgentClaimResult,
@@ -407,10 +409,17 @@ export class AgentDataService {
     return this.http.get<NewFilingWatchRun>(`${this.base}/agent-portal/watch/conflicts/runs/${runId}`);
   }
 
-  /** Saved conflicts for one portfolio mark, including the journal issue that produced each hit. */
+  /**
+   * Saved conflicts for one portfolio mark, including the journal issue that produced each hit.
+   *
+   * This is an optional panel on the otherwise-free portfolio detail view. A Free account still
+   * receives the normal 402 from the API, but loading the page must not turn that passive request
+   * into a checkout modal.
+   */
   getConflictHistory(trademarkId: number): Observable<WatchConflictHistory[]> {
     return this.http.get<WatchConflictHistory[]>(
       `${this.base}/agent-portal/portfolio/${trademarkId}/conflict-history`,
+      { context: new HttpContext().set(SUPPRESS_ENTITLEMENT_PROMPT, true) },
     );
   }
 
@@ -447,6 +456,14 @@ export class AgentDataService {
     return this.http.get<AgentDocument[]>(
       `${this.base}/agent-portal/portfolio/${trademarkId}/documents`,
     );
+  }
+
+  requestRegistryDocuments(trademarkId: number): Observable<{ state: string }> {
+    return this.http.post<{ state: string }>(`${this.base}/agent-portal/portfolio/${trademarkId}/registry-documents`, {});
+  }
+
+  registryDocumentsStatus(trademarkId: number): Observable<{ state: string }> {
+    return this.http.get<{ state: string }>(`${this.base}/agent-portal/portfolio/${trademarkId}/registry-documents`);
   }
 
   uploadDocument(

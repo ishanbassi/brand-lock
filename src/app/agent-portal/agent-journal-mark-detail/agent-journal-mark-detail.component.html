@@ -9,8 +9,8 @@
     <div class="flex w-full flex-col space-y-space-lg pb-16">
       <div class="flex flex-col justify-between gap-space-sm pt-space-xs sm:flex-row sm:items-center">
         <div class="flex items-center gap-space-sm">
-          <a routerLink="/agent-portal/watch/journal" class="group inline-flex items-center gap-1.5 rounded-lg bg-surface-container-low px-space-sm py-1 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface">
-            <span class="material-symbols-outlined text-[16px] transition-transform group-hover:-translate-x-0.5">arrow_back</span><span>Back to Journal Watch</span>
+          <a [routerLink]="backNavigation.commands" class="group inline-flex items-center gap-1.5 rounded-lg bg-surface-container-low px-space-sm py-1 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface">
+            <span class="material-symbols-outlined text-[16px] transition-transform group-hover:-translate-x-0.5">arrow_back</span><span>{{ backNavigation.label }}</span>
           </a>
           <span class="font-label-md text-label-md text-outline-variant">/</span>
           <span class="font-label-md text-label-md text-on-surface-variant">Journal {{ trademark()!.journalNo || "—" }}</span>
