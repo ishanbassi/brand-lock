@@ -7,6 +7,7 @@ import { ApplicationConfigService } from '../../core/config/application-config.s
 
 interface Recipient { id: number; fullName: string | null; companyName: string | null; email: string; agentCode: string | null; userId: number | null; }
 interface SendResult { sent: number[]; failed: { id: number; reason: string }[]; }
+interface OutreachHistory { agentId: number; agentName: string | null; email: string; status: string; createdAt: string; acceptedAt: string | null; firstOpenedAt: string | null; lastOpenedAt: string | null; }
 
 @Component({
   selector: 'app-admin-agent-outreach',
@@ -32,8 +33,29 @@ export class AdminAgentOutreachComponent {
   search = '';
   appliedSearch = '';
   preview = signal<SafeResourceUrl | null>(null);
+  history = signal<OutreachHistory[]>([]);
+  historyPage = signal(0);
+  historyTotal = signal(0);
+  historyLoading = signal(false);
+  historyError = signal('');
 
-  constructor() { this.load(); }
+  constructor() { this.load(); this.loadHistory(); }
+
+  loadHistory(): void {
+    this.historyLoading.set(true);
+    this.historyError.set('');
+    this.http.get<{ items: OutreachHistory[]; total: number }>(`${this.url}/history`, { params: { page: this.historyPage() } }).subscribe({
+      next: response => { this.history.set(response.items); this.historyTotal.set(response.total); this.historyLoading.set(false); },
+      error: () => { this.historyError.set('Could not load send history. Please try again.'); this.historyLoading.set(false); },
+    });
+  }
+  changeHistoryPage(delta: number): void { this.historyPage.update(p => p + delta); this.loadHistory(); }
+  statusLabel(item: OutreachHistory): string {
+    if (item.firstOpenedAt) return 'Image loaded';
+    if (item.status === 'ACCEPTED') return 'Accepted by mail server';
+    if (item.status === 'FAILED') return 'Not sent';
+    return 'Delivery status unknown';
+  }
 
   load(): void {
     this.loading.set(true);
@@ -80,12 +102,16 @@ export class AdminAgentOutreachComponent {
         const sent = new Set(response.sent);
         this.selected.update(current => new Map([...current].filter(([id]) => !sent.has(id))));
         const failures = response.failed.map(f => `${recipients.find(a => a.id === f.id)?.email ?? f.id}: ${f.reason}`).join('; ');
-        this.result.set(`${response.sent.length} message(s) accepted by the mail server.${failures ? ' Not sent: ' + failures : ''}`);
+        this.result.set(`${response.sent.length} message(s) accepted by the mail server.${failures ? ' Needs review: ' + failures : ''}`);
         this.sending.set(false);
+        this.historyPage.set(0);
+        this.loadHistory();
       },
       error: () => {
         this.error.set('The request failed or its result is unknown. Check the mail server before retrying to avoid duplicate emails.');
         this.sending.set(false);
+        this.historyPage.set(0);
+        this.loadHistory();
       },
     });
   }

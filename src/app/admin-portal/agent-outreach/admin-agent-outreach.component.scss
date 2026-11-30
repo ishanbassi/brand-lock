@@ -13,4 +13,7 @@
 .selection-review summary { cursor: pointer; font-weight: 600; }
 .selection-review ul { margin: .6rem 0 0; padding-left: 1.25rem; }
 .selection-review li { overflow-wrap: anywhere; }
+.outreach-history { margin-top: 2.5rem; }
+.history-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
+.history-header h2 { margin: 0 0 .4rem; font-size: 1.25rem; }
 @media (max-width: 600px) { .outreach-summary { align-items: flex-start; flex-direction: column; } }

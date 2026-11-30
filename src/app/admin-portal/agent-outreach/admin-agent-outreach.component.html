@@ -44,4 +44,23 @@
   </div>
   <div class="pagination"><button type="button" class="btn-ghost" [disabled]="page() === 0 || loading()" (click)="changePage(-1)">Previous</button>
     <span class="page-info">Page {{ page() + 1 }}</span><button type="button" class="btn-ghost" [disabled]="(page() + 1) * pageSize >= total() || loading()" (click)="changePage(1)">Next</button></div>
+
+  <section class="outreach-history" aria-labelledby="history-heading">
+    <div class="history-header"><div><h2 id="history-heading">Send history</h2><p class="page-sub">An image load is an estimated open. Privacy protections and blocked images can affect it.</p></div>
+      <button type="button" class="btn-ghost" (click)="loadHistory()" [disabled]="historyLoading()">Refresh</button></div>
+    @if (historyError()) { <div class="alert-error" role="alert">{{ historyError() }}</div> }
+    <div class="table-card outreach-table"><table class="data-table">
+      <thead><tr><th>Agent</th><th>Email</th><th>Sent / attempted</th><th>Status</th><th>First image load</th><th>Last image load</th></tr></thead>
+      <tbody>
+        @if (historyLoading()) { <tr><td colspan="6" class="empty-cell">Loading history…</td></tr> }
+        @else if (!history().length) { <tr><td colspan="6" class="empty-cell">No tracked outreach sends yet.</td></tr> }
+        @else { @for (item of history(); track $index) {
+          <tr><td class="cell-strong">{{ item.agentName || '—' }}</td><td>{{ item.email }}</td><td>{{ (item.acceptedAt || item.createdAt) | date:'dd MMM yyyy, h:mm a' }}</td>
+            <td>{{ statusLabel(item) }}</td><td>{{ item.firstOpenedAt ? (item.firstOpenedAt | date:'dd MMM yyyy, h:mm a') : '—' }}</td><td>{{ item.lastOpenedAt ? (item.lastOpenedAt | date:'dd MMM yyyy, h:mm a') : '—' }}</td></tr>
+        } }
+      </tbody>
+    </table></div>
+    <div class="pagination"><button type="button" class="btn-ghost" [disabled]="historyPage() === 0 || historyLoading()" (click)="changeHistoryPage(-1)">Previous</button>
+      <span class="page-info">Page {{ historyPage() + 1 }}</span><button type="button" class="btn-ghost" [disabled]="(historyPage() + 1) * pageSize >= historyTotal() || historyLoading()" (click)="changeHistoryPage(1)">Next</button></div>
+  </section>
 </div>
