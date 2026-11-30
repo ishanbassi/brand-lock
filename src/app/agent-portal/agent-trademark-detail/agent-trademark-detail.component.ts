@@ -13,6 +13,7 @@ import {
   AgentCustomField,
   AgentDocument,
   AgentPortfolioTrademark,
+  RegistryProceedings,
   WatchConflictHistory,
 } from '../../../models/agent.model';
 import { environment } from '../../../environments/environment';
@@ -50,6 +51,12 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   notice = signal('');
   journalConflicts = signal<WatchConflictHistory[]>([]);
   journalConflictsLoading = signal(false);
+  proceedings = signal<RegistryProceedings | null>(null);
+  proceedingsLoading = signal(false);
+  hasProceedings = computed(() => {
+    const value = this.proceedings();
+    return !!value && (value.cases.length > 0 || value.hearings.length > 0);
+  });
   latestJournalNo = computed(() =>
     this.journalConflicts().reduce<number | null>(
       (latest, conflict) => conflict.journalNo != null && (latest == null || conflict.journalNo > latest) ? conflict.journalNo : latest,
@@ -136,6 +143,7 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
     this.trademarkId = id;
     this.load();
     this.loadJournalConflicts();
+    this.loadProceedings();
     this.loadDocuments();
     this.loadCustomFields();
   }
@@ -162,6 +170,21 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
       error: () => {
         this.journalConflicts.set([]);
         this.journalConflictsLoading.set(false);
+      },
+    });
+  }
+
+  private loadProceedings(): void {
+    this.proceedingsLoading.set(true);
+    this.agentDataService.getRegistryProceedings(this.trademarkId).subscribe({
+      next: proceedings => {
+        this.proceedings.set(proceedings);
+        this.proceedingsLoading.set(false);
+      },
+      // Proceedings are supplementary Registry data. The mark must remain usable if this read is unavailable.
+      error: () => {
+        this.proceedings.set(null);
+        this.proceedingsLoading.set(false);
       },
     });
   }
@@ -312,6 +335,7 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
           if (response.state === 'COMPLETED') {
             settled = true;
             this.load();
+            this.loadProceedings();
             this.finishRefresh(
               'updated',
               'Updated with the latest details from the trademark registry.',
@@ -580,5 +604,12 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
       .map((word) => word[0])
       .join('')
       .toUpperCase();
+  }
+
+  proceedingLabel(value: string | null | undefined): string {
+    return (value ?? 'Registry proceeding')
+      .replaceAll('_', ' ')
+      .toLowerCase()
+      .replace(/\b\w/g, letter => letter.toUpperCase());
   }
 }

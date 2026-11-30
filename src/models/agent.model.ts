@@ -130,6 +130,38 @@ export interface AgentPortfolioTrademark {
   imgUrl?: string | null;
 }
 
+/** Proceedings read from IP India's opposition/rectification detail view and hearing boards. */
+export interface RegistryProceedings {
+  cases: RegistryCase[];
+  hearings: RegistryHearing[];
+}
+
+export interface RegistryCase {
+  caseType?: string | null;
+  caseNumber?: string | null;
+  caseDate?: string | null;
+  opponentCode?: string | null;
+  opponentName?: string | null;
+  opponentAddress?: string | null;
+  attorneyName?: string | null;
+  attorneyAddress?: string | null;
+  caseStatus?: string | null;
+  decision?: string | null;
+  lastFetchedAt?: string | null;
+}
+
+export interface RegistryHearing {
+  registryCaseNo?: string | null;
+  hearingCategory?: string | null;
+  hearingDate?: string | null;
+  hearingSlot?: string | null;
+  hearingRoom?: string | null;
+  hearingUrl?: string | null;
+  applicationType?: string | null;
+  source?: string | null;
+  lastSeenDate?: string | null;
+}
+
 export interface AgentImportResult {
   totalRows: number;
   importable: number;

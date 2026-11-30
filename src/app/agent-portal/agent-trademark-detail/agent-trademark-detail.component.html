@@ -424,6 +424,116 @@
             }
           </section>
 
+          @if (proceedingsLoading() || hasProceedings()) {
+            <section
+              class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm sm:p-space-lg"
+              aria-labelledby="registry-proceedings-heading"
+            >
+              <div class="mb-space-md flex items-start justify-between gap-space-sm pb-space-sm">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[22px] text-error" aria-hidden="true">gavel</span>
+                  <div>
+                    <h2 id="registry-proceedings-heading" class="font-headline-sm text-headline-sm text-on-surface">
+                      Registry proceedings
+                    </h2>
+                    <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                      Opposition, objection and hearing information recorded by IP India.
+                    </p>
+                  </div>
+                </div>
+                @if (hasProceedings()) {
+                  <span class="shrink-0 rounded-full bg-error-container px-2.5 py-1 font-label-sm text-label-sm text-on-error-container">
+                    Registry record
+                  </span>
+                }
+              </div>
+
+              @if (proceedingsLoading()) {
+                <div class="flex items-center gap-2 py-space-sm font-body-sm text-body-sm text-on-surface-variant" role="status">
+                  <span class="material-symbols-outlined animate-spin text-[18px] text-primary" aria-hidden="true">progress_activity</span>
+                  Loading Registry proceedings…
+                </div>
+              } @else {
+                @if (proceedings(); as proceedings) {
+                @if (proceedings.cases.length) {
+                  <div class="divide-y divide-outline-variant/20 rounded-xl bg-surface-container-low px-space-md">
+                    @for (proceeding of proceedings.cases; track $index) {
+                      <article class="py-space-md first:pt-space-sm last:pb-space-sm">
+                        <div class="flex flex-wrap items-start justify-between gap-space-sm">
+                          <div>
+                            <h3 class="font-label-lg text-label-lg text-on-surface">
+                              {{ proceedingLabel(proceeding.caseType) }} · {{ proceeding.caseNumber || 'Case number pending' }}
+                            </h3>
+                            <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                              @if (proceeding.caseDate) { Filed {{ proceeding.caseDate | date: 'dd MMM yyyy' }} }
+                              @if (proceeding.opponentCode) { · Opponent code {{ proceeding.opponentCode }} }
+                            </p>
+                          </div>
+                          @if (proceeding.caseStatus) {
+                            <span class="rounded-full bg-secondary-container px-2.5 py-1 font-label-sm text-label-sm text-on-secondary-container">
+                              {{ proceeding.caseStatus }}
+                            </span>
+                          }
+                        </div>
+                        <div class="mt-space-sm grid gap-x-space-lg gap-y-space-sm sm:grid-cols-2">
+                          @if (proceeding.opponentName) {
+                            <div>
+                              <span class="block font-label-sm text-label-sm text-on-surface-variant">Opponent</span>
+                              <span class="mt-0.5 block font-body-sm text-body-sm text-on-surface">{{ proceeding.opponentName }}</span>
+                              @if (proceeding.opponentAddress) { <span class="mt-0.5 block font-body-sm text-body-sm text-on-surface-variant">{{ proceeding.opponentAddress }}</span> }
+                            </div>
+                          }
+                          @if (proceeding.attorneyName) {
+                            <div>
+                              <span class="block font-label-sm text-label-sm text-on-surface-variant">Opponent's attorney</span>
+                              <span class="mt-0.5 block font-body-sm text-body-sm text-on-surface">{{ proceeding.attorneyName }}</span>
+                              @if (proceeding.attorneyAddress) { <span class="mt-0.5 block font-body-sm text-body-sm text-on-surface-variant">{{ proceeding.attorneyAddress }}</span> }
+                            </div>
+                          }
+                          @if (proceeding.decision) {
+                            <div class="sm:col-span-2">
+                              <span class="block font-label-sm text-label-sm text-on-surface-variant">Registry decision</span>
+                              <span class="mt-0.5 block font-body-sm text-body-sm text-on-surface">{{ proceeding.decision }}</span>
+                            </div>
+                          }
+                        </div>
+                      </article>
+                    }
+                  </div>
+                }
+
+                @if (proceedings.hearings.length) {
+                  <div [class.mt-space-lg]="proceedings.cases.length > 0">
+                    <h3 class="mb-space-sm font-label-lg text-label-lg text-on-surface">Hearing details</h3>
+                    <div class="divide-y divide-outline-variant/20 rounded-xl bg-surface-container-low px-space-md">
+                      @for (hearing of proceedings.hearings; track $index) {
+                        <article class="flex flex-col gap-space-sm py-space-md first:pt-space-sm last:pb-space-sm sm:flex-row sm:items-start sm:justify-between">
+                          <div class="min-w-0">
+                            <div class="font-label-lg text-label-lg text-on-surface">
+                              {{ hearing.hearingDate ? (hearing.hearingDate | date: 'dd MMM yyyy') : 'Date to be notified' }}
+                              @if (hearing.registryCaseNo) { · {{ hearing.registryCaseNo }} }
+                            </div>
+                            <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                              {{ proceedingLabel(hearing.hearingCategory) }}
+                              @if (hearing.hearingSlot) { · {{ hearing.hearingSlot }} }
+                              @if (hearing.hearingRoom) { · {{ hearing.hearingRoom }} }
+                            </p>
+                          </div>
+                          @if (hearing.hearingUrl) {
+                            <a [href]="hearing.hearingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex shrink-0 items-center gap-1.5 font-label-md text-label-md text-primary hover:underline">
+                              Join Registry hearing <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+                            </a>
+                          }
+                        </article>
+                      }
+                    </div>
+                  </div>
+                }
+                }
+              }
+            </section>
+          }
+
           <section
             class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm sm:p-space-lg"
           >

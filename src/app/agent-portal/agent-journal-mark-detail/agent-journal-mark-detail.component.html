@@ -13,13 +13,13 @@
             <span class="material-symbols-outlined text-[16px] transition-transform group-hover:-translate-x-0.5">arrow_back</span><span>{{ backNavigation.label }}</span>
           </a>
           <span class="font-label-md text-label-md text-outline-variant">/</span>
-          <span class="font-label-md text-label-md text-on-surface-variant">Journal {{ trademark()!.journalNo || "—" }}</span>
+          <span class="font-label-md text-label-md text-on-surface-variant">Trademark record</span>
           <span class="font-label-md text-label-md text-outline-variant">/</span>
           <span class="font-label-md text-label-md font-bold text-primary">#{{ trademark()!.applicationNo || trademark()!.id }}</span>
         </div>
         <div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
           <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-75"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-secondary"></span></span>
-          <span>Trade Marks Journal: <span class="font-bold text-on-surface">Published record</span></span>
+          <span class="font-bold text-on-surface">Registry record</span>
         </div>
       </div>
 
@@ -40,7 +40,7 @@
               <div class="flex flex-wrap items-center gap-x-space-md gap-y-1 pt-0.5 font-body-sm text-body-sm text-on-surface-variant">
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-outline">tag</span><span>Application <strong>{{ trademark()!.applicationNo || "—" }}</strong></span></span><span>•</span>
                 <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-outline">category</span><span>{{ trademark()!.type === "IMAGEMARK" ? "Image (Device)" : (trademark()!.type || "Wordmark") }}</span></span><span>•</span>
-                <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-outline">menu_book</span><span>Journal {{ trademark()!.journalNo || "—" }}</span></span>
+                <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-outline">menu_book</span><span>{{ trademark()!.journalNo ? 'Journal ' + trademark()!.journalNo : 'Registry record' }}</span></span>
               </div>
             </div>
           </div>
@@ -54,7 +54,7 @@
           </div>
         </div>
         <div class="mt-space-md flex flex-col justify-between gap-space-sm rounded-xl bg-surface-container-low/70 px-space-md py-2.5 pt-space-sm md:flex-row md:items-center">
-          <div class="flex items-center gap-2.5"><div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary-fixed"><span class="material-symbols-outlined text-[16px] text-on-secondary-fixed" style="font-variation-settings: 'FILL' 1">lock</span></div><div class="font-body-sm text-body-sm text-on-surface"><span class="font-bold text-secondary">Journal Record:</span> Published in Trade Marks Journal {{ trademark()!.journalNo || "—" }}.</div></div>
+          <div class="flex items-center gap-2.5"><div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary-fixed"><span class="material-symbols-outlined text-[16px] text-on-secondary-fixed" style="font-variation-settings: 'FILL' 1">lock</span></div><div class="font-body-sm text-body-sm text-on-surface"><span class="font-bold text-secondary">Registry Record:</span> Trademark application details from the Trade Marks Registry.</div></div>
         </div>
       </section>
 
@@ -73,7 +73,7 @@
       <div class="grid grid-cols-1 gap-space-lg lg:grid-cols-12">
         <div class="flex flex-col space-y-space-lg lg:col-span-8">
           <section class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm sm:p-space-lg">
-            <div class="mb-space-md flex items-center justify-between pb-space-sm"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[22px] text-primary">badge</span><h2 class="font-headline-sm text-headline-sm text-on-surface">Official Journal Information</h2></div><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Published record</span></div>
+            <div class="mb-space-md flex items-center justify-between pb-space-sm"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[22px] text-primary">badge</span><h2 class="font-headline-sm text-headline-sm text-on-surface">Trademark Application Details</h2></div><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Registry record</span></div>
             <div class="grid grid-cols-1 items-start gap-space-lg md:grid-cols-12">
               <div class="flex flex-col items-center md:col-span-5"><div class="group relative flex aspect-square w-full flex-col items-center justify-center rounded-xl bg-surface-container-low p-6 text-center shadow-inner"><img class="max-h-full max-w-full object-contain" [src]="imageUrl()" [alt]="'Artwork for ' + (trademark()!.name || 'this mark')" /><div class="mt-4 flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant"><span class="material-symbols-outlined text-[16px] text-secondary">image</span></div></div></div>
               <div class="grid grid-cols-1 gap-x-space-lg gap-y-space-md md:col-span-7 sm:grid-cols-2">
@@ -99,7 +99,7 @@
           </section>
           <section class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm sm:p-space-lg">
             <div class="mb-space-md flex items-center gap-2"><span class="material-symbols-outlined text-[22px] text-primary">menu_book</span><h2 class="font-headline-sm text-headline-sm text-on-surface">Journal Reference</h2></div>
-            <dl class="flex flex-col gap-space-sm font-body-sm text-body-sm"><div class="flex items-center justify-between gap-space-sm"><dt class="text-on-surface-variant">Journal number</dt><dd class="font-bold text-on-surface">{{ trademark()!.journalNo || "—" }}</dd></div><div class="flex items-center justify-between gap-space-sm"><dt class="text-on-surface-variant">Page number</dt><dd class="font-bold text-on-surface">{{ trademark()!.pageNo || "—" }}</dd></div><div class="flex items-center justify-between gap-space-sm"><dt class="text-on-surface-variant">Source</dt><dd class="font-bold text-on-surface">{{ trademark()!.source || "Trade Marks Journal" }}</dd></div></dl>
+            <dl class="flex flex-col gap-space-sm font-body-sm text-body-sm"><div class="flex items-center justify-between gap-space-sm"><dt class="text-on-surface-variant">Journal number</dt><dd class="font-bold text-on-surface">{{ trademark()!.journalNo || "—" }}</dd></div><div class="flex items-center justify-between gap-space-sm"><dt class="text-on-surface-variant">Page number</dt><dd class="font-bold text-on-surface">{{ trademark()!.pageNo || "—" }}</dd></div></dl>
           </section>
         </aside>
       </div>

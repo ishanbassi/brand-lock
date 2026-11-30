@@ -4,6 +4,7 @@ import { IconComponent } from '../ui/icon.component';
 import { Router, RouterModule } from '@angular/router';
 import { AppNotification } from '../../../models/notification.model';
 import { NotificationService } from '../../shared/services/notification.service';
+import { normalizeNotificationActionUrl } from '../notification-navigation';
 
 /**
  * The bell in the portal topbar: unread count, and the newest few behind it.
@@ -67,7 +68,7 @@ export class NotificationBellComponent {
       });
     }
     if (item.actionUrl) {
-      const [path, query] = item.actionUrl.split('?');
+      const [path, query] = normalizeNotificationActionUrl(item.actionUrl).split('?');
       const queryParams = query ? Object.fromEntries(new URLSearchParams(query)) : {};
       void this.router.navigate([path], { queryParams });
     }

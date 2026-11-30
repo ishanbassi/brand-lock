@@ -1,0 +1,16 @@
+.outreach-summary, .outreach-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.outreach-summary { padding: 1.25rem; background: #fff; border: 1px solid #e1e5ed; border-radius: 10px; }
+.outreach-summary p { margin: .4rem 0 0; }
+.outreach-actions { flex-wrap: wrap; }
+.outreach-actions > div { display: flex; gap: .5rem; }
+.outreach-search { min-width: min(100%, 320px); }
+.outreach-table { overflow-x: auto; }
+.outreach-send { border: 0; border-radius: 6px; padding: .6rem 1rem; background: #3730a3; color: white; font-weight: 600; cursor: pointer; }
+.outreach-send:disabled { opacity: .5; cursor: not-allowed; }
+.email-preview { display: block; width: 100%; height: 650px; border: 1px solid #e1e5ed; margin-bottom: 1rem; background: white; }
+.outreach-result { padding: .8rem; background: #f1f5f9; overflow-wrap: anywhere; }
+.selection-review { margin-bottom: 1rem; padding: .8rem; background: #fff; border: 1px solid #e1e5ed; border-radius: 6px; }
+.selection-review summary { cursor: pointer; font-weight: 600; }
+.selection-review ul { margin: .6rem 0 0; padding-left: 1.25rem; }
+.selection-review li { overflow-wrap: anywhere; }
+@media (max-width: 600px) { .outreach-summary { align-items: flex-start; flex-direction: column; } }

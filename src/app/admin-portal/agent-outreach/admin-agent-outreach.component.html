@@ -1,0 +1,47 @@
+<div class="admin-page">
+  <div class="page-header">
+    <div><h1 class="page-title">Agent outreach</h1><p class="page-sub">Select agents to send the fixed portfolio management email.</p></div>
+  </div>
+
+  <div class="outreach-summary">
+    <div><strong>Free Trademark Portfolio Management Software</strong><p class="page-sub">The same email is sent individually to each selected address. Maximum {{ maxRecipients }} per send.</p></div>
+    <button type="button" class="btn-ghost" (click)="showPreview()">{{ preview() ? 'Hide preview' : 'Preview email' }}</button>
+  </div>
+  @if (preview()) { <iframe class="email-preview" title="Outreach email preview" sandbox [src]="preview()"></iframe> }
+
+  <form class="filter-bar" (ngSubmit)="searchAgents()">
+    <label for="agent-search" class="visually-hidden">Search agents</label>
+    <input id="agent-search" class="filter-select outreach-search" name="search" [(ngModel)]="search" placeholder="Search name, firm, email or code">
+    <button type="submit" class="btn-ghost">Search</button>
+  </form>
+  <div class="outreach-actions">
+    <span>{{ selected().size }} selected · {{ total() }} agents with an email</span>
+    <div><button type="button" class="btn-ghost" (click)="clear()" [disabled]="!selected().size || sending()">Clear selection</button>
+      <button type="button" class="outreach-send" (click)="send()" [disabled]="!selected().size || sending()">{{ sending() ? 'Sending…' : 'Send email' }}</button></div>
+  </div>
+  @if (selected().size) {
+    <details class="selection-review">
+      <summary>Review selected agents ({{ selected().size }})</summary>
+      <ul>@for (agent of selected().values(); track agent.id) {
+        <li>{{ agent.fullName || 'Agent' }} — {{ agent.email }} <button type="button" class="btn-ghost" [disabled]="sending()" (click)="toggle(agent, false)" [attr.aria-label]="'Remove ' + agent.email">Remove</button></li>
+      }</ul>
+    </details>
+  }
+  @if (error()) { <div class="alert-error" role="alert">{{ error() }}</div> }
+  @if (result()) { <p class="outreach-result" role="status">{{ result() }}</p> }
+  <div class="table-card outreach-table">
+    <table class="data-table">
+      <thead><tr><th>Select</th><th>Agent</th><th>Firm</th><th>Email</th><th>Code</th><th>Account</th></tr></thead>
+      <tbody>
+        @if (loading()) { <tr><td colspan="6" class="empty-cell">Loading agents…</td></tr> }
+        @else if (!agents().length) { <tr><td colspan="6" class="empty-cell">No agents found with an email address.</td></tr> }
+        @else { @for (agent of agents(); track agent.id) {
+          <tr><td><input type="checkbox" [checked]="selected().has(agent.id)" [disabled]="sending() || (!selected().has(agent.id) && selected().size >= maxRecipients)" [attr.aria-label]="'Select ' + (agent.fullName || agent.email)" (change)="toggle(agent, $any($event.target).checked)"></td>
+            <td class="cell-strong">{{ agent.fullName || '—' }}</td><td>{{ agent.companyName || '—' }}</td><td>{{ agent.email }}</td><td>{{ agent.agentCode || '—' }}</td><td>{{ agent.userId ? 'Registered' : 'Directory' }}</td></tr>
+        } }
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination"><button type="button" class="btn-ghost" [disabled]="page() === 0 || loading()" (click)="changePage(-1)">Previous</button>
+    <span class="page-info">Page {{ page() + 1 }}</span><button type="button" class="btn-ghost" [disabled]="(page() + 1) * pageSize >= total() || loading()" (click)="changePage(1)">Next</button></div>
+</div>

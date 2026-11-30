@@ -92,6 +92,13 @@ canActivate: [isoCertificateAccessGuard],
       import('./agent-journal-mark-detail/agent-journal-mark-detail.component').then(m => m.AgentJournalMarkDetailComponent),
     title: 'Trademark Detail | Agent Portal',
   },
+  // Hearing notices created before the dedicated docket existed point here. Keep historic
+  // in-app, email and browser-push links actionable instead of falling through to the portal 404.
+  {
+    path: 'deadlines',
+    redirectTo: 'deadlines/hearings',
+    pathMatch: 'full',
+  },
   // Renewals are a statutory filing docket. They deliberately have a dedicated component rather
   // than sharing the hearing calendar: filters, fees and statutory windows are renewal-only facts.
   {

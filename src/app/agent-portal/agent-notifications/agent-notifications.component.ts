@@ -11,6 +11,7 @@ import {
 } from '../../../models/notification.model';
 import { NotificationService } from '../../shared/services/notification.service';
 import { BrowserPushService } from '../../shared/services/browser-push.service';
+import { normalizeNotificationActionUrl } from '../notification-navigation';
 
 interface CategoryTab {
   key: NotificationCategory | null;
@@ -115,7 +116,7 @@ export class AgentNotificationsComponent implements OnInit {
       this.markRead(item);
     }
     if (item.actionUrl) {
-      const [path, query] = item.actionUrl.split('?');
+      const [path, query] = normalizeNotificationActionUrl(item.actionUrl).split('?');
       const queryParams = query ? Object.fromEntries(new URLSearchParams(query)) : {};
       void this.router.navigate([path], { queryParams });
     }

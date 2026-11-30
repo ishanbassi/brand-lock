@@ -62,6 +62,11 @@ export const adminPortalRoutes: Routes = [
     title: 'Agents | Admin',
   },
   {
+    path: 'agent-outreach',
+    loadComponent: () => import('./agent-outreach/admin-agent-outreach.component').then(m => m.AdminAgentOutreachComponent),
+    title: 'Agent Outreach | Admin',
+  },
+  {
     path: 'iso-certificate-access',
     loadComponent: () => import('./iso-certificate-access/admin-iso-certificate-access.component').then(m => m.AdminIsoCertificateAccessComponent),
     title: 'ISO Certificate Access | Admin',

@@ -42,6 +42,7 @@ import {
   AgentPortfolioQuery,
   AgentCustomField,
   AgentPortfolioTrademark,
+  RegistryProceedings,
   AgentProfile,
   AgentPublicProfile,
   AgentRegistration,
@@ -296,6 +297,12 @@ export class AgentDataService {
   getPortfolioItem(id: number): Observable<AgentPortfolioTrademark> {
     return this.http.get<AgentPortfolioTrademark>(
       `${this.base}/agent-portal/portfolio/${id}`,
+    );
+  }
+
+  getRegistryProceedings(id: number): Observable<RegistryProceedings> {
+    return this.http.get<RegistryProceedings>(
+      `${this.base}/agent-portal/portfolio/${id}/registry-proceedings`,
     );
   }
 
