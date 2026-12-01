@@ -4,6 +4,7 @@
  */
 export interface IAdminAgent {
   id: number;
+  acquisition?: { source?: string; referrerDomain?: string; landingPage?: string; signupPage?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string; utmContent?: string; utmTerm?: string } | null;
   fullName?: string | null;
   companyName?: string | null;
   email?: string | null;

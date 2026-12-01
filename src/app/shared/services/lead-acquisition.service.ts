@@ -10,6 +10,8 @@ export interface LeadAcquisition {
   utmCampaign?: string;
   utmContent?: string;
   utmTerm?: string;
+  landingPage?: string;
+  signupPage?: string;
   capturedAt: number;
 }
 
@@ -45,6 +47,7 @@ const KNOWN_SOURCES: ReadonlyArray<[string, string]> = [
  */
 @Injectable({ providedIn: 'root' })
 export class LeadAcquisitionService {
+  private lastCapturedUrl = '';
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly localStorageService = inject(LocalStorageService);
@@ -53,13 +56,16 @@ export class LeadAcquisitionService {
     if (!isPlatformBrowser(this.platformId)) return;
 
     const url = new URL(window.location.href);
+    if (this.lastCapturedUrl === url.href) return;
+    const firstCapture = !this.lastCapturedUrl;
+    this.lastCapturedUrl = url.href;
     const utmSource = this.utmParam(url, 'utm_source');
     const utmMedium = this.utmParam(url, 'utm_medium');
     const utmCampaign = this.utmParam(url, 'utm_campaign');
     const utmContent = this.utmParam(url, 'utm_content');
     const utmTerm = this.utmParam(url, 'utm_term');
     const hasUtm = Boolean(utmSource || utmMedium || utmCampaign || utmContent || utmTerm);
-    const referrerDomain = this.referrerDomain();
+    const referrerDomain = firstCapture ? this.referrerDomain() : null;
     const source = utmSource
       ? this.sourceFor(utmSource, 'Campaign')
       : referrerDomain
@@ -73,7 +79,7 @@ export class LeadAcquisitionService {
     // captured for this visitor. A fresh campaign or external referral wins.
     if (!hasUtm && !referrerDomain && existing) return;
 
-    this.localStorageService.setObject(STORAGE_KEY, {
+    const acquisition: LeadAcquisition = {
       source,
       referrerDomain: referrerDomain ?? undefined,
       utmSource,
@@ -81,14 +87,33 @@ export class LeadAcquisitionService {
       utmCampaign,
       utmContent,
       utmTerm,
+      landingPage: (url.origin + url.pathname).slice(0, 255),
       capturedAt: Date.now(),
-    } satisfies LeadAcquisition);
+    };
+    this.localStorageService.setObject(STORAGE_KEY, acquisition);
+    if (/(^|\.)trademarx\.in$/i.test(url.hostname)) {
+      this.document.cookie = `${STORAGE_KEY}=${encodeURIComponent(JSON.stringify(acquisition))}; Max-Age=2592000; Domain=trademarx.in; Path=/; SameSite=Lax; Secure`;
+    }
   }
 
   getActive(): LeadAcquisition | null {
-    const acquisition = this.localStorageService.getObject(STORAGE_KEY) as LeadAcquisition | null;
-    if (!acquisition || Date.now() - acquisition.capturedAt > ATTRIBUTION_WINDOW_MS) return null;
+    if (!isPlatformBrowser(this.platformId)) return null;
+    let local: LeadAcquisition | null = null;
+    let shared: LeadAcquisition | null = null;
+    try { local = this.localStorageService.getObject(STORAGE_KEY) as LeadAcquisition | null; } catch { /* Unavailable storage. */ }
+    try {
+      const value = this.document.cookie.split('; ').find(item => item.startsWith(`${STORAGE_KEY}=`))?.slice(STORAGE_KEY.length + 1);
+      if (value) shared = JSON.parse(decodeURIComponent(value)) as LeadAcquisition;
+    } catch { /* Ignore invalid cookies. */ }
+    const acquisition = (shared?.capturedAt ?? 0) > (local?.capturedAt ?? 0) ? shared : local;
+    if (!acquisition || !Number.isFinite(acquisition.capturedAt) || Date.now() - acquisition.capturedAt > ATTRIBUTION_WINDOW_MS || acquisition.capturedAt > Date.now()) return null;
     return acquisition;
+  }
+
+  forAgentSignup(): LeadAcquisition | null {
+    const acquisition = this.getActive();
+    if (!acquisition || !isPlatformBrowser(this.platformId)) return acquisition;
+    return { ...acquisition, signupPage: (window.location.origin + window.location.pathname).slice(0, 255) };
   }
 
   private referrerDomain(): string | null {
@@ -97,7 +122,9 @@ export class LeadAcquisitionService {
 
     try {
       const domain = new URL(referrer).hostname.toLowerCase().replace(/^www\./, '');
-      return domain && domain !== window.location.hostname.toLowerCase().replace(/^www\./, '') ? domain : null;
+      const current = window.location.hostname.toLowerCase().replace(/^www\./, '');
+      const sameSite = /(^|\.)trademarx\.in$/.test(domain) && /(^|\.)trademarx\.in$/.test(current);
+      return domain && domain !== current && !sameSite ? domain : null;
     } catch {
       return null;
     }

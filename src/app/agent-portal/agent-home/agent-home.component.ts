@@ -2,7 +2,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, ElementRef, OnDestroy, OnInit, PLATFORM_ID, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subject, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, of, switchMap, timer } from 'rxjs';
 import {
   AgentHomeDirectoryEntry,
   AgentHomeLiveSnapshot,
@@ -48,23 +48,20 @@ export class AgentHomeComponent implements OnInit, OnDestroy {
   constructor() {
     this.search$
       .pipe(
-        debounceTime(250),
-        distinctUntilChanged(),
         switchMap(query => {
           if (query.trim().length < 2) return of<AgentHomeDirectoryEntry[]>([]);
           this.searching.set(true);
           this.searchError.set('');
-          return this.agentData.searchPublicAgentPreview(query.trim());
+          return timer(250).pipe(switchMap(() => this.agentData.searchPublicAgentPreview(query.trim())),
+            catchError(() => {
+              this.searchError.set('We could not search the register right now. Please try again.');
+              return of<AgentHomeDirectoryEntry[]>([]);
+            }));
         }),
       )
       .subscribe({
         next: results => {
           this.suggestions.set(results);
-          this.searching.set(false);
-        },
-        error: () => {
-          this.searchError.set('We could not search the register right now. Please try again.');
-          this.suggestions.set([]);
           this.searching.set(false);
         },
       });
@@ -87,11 +84,10 @@ export class AgentHomeComponent implements OnInit, OnDestroy {
     this.agentQuery = query;
     this.selectedPreview.set(null);
     this.previewError.set('');
+    this.suggestions.set([]);
     if (query.trim().length < 2) {
-      this.suggestions.set([]);
       this.searchError.set('');
       this.searching.set(false);
-      return;
     }
     this.search$.next(query);
   }

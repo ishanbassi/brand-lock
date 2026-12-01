@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
+import { LeadAcquisitionService } from './lead-acquisition.service';
 import {
   HttpClient,
   HttpContext,
@@ -73,6 +74,7 @@ export interface DeadlineCounts {
 
 @Injectable({ providedIn: 'root' })
 export class AgentDataService {
+  private readonly acquisition = inject(LeadAcquisitionService);
   private readonly base = `${environment.BaseApiUrl}api`;
 
   constructor(private readonly http: HttpClient) {}
@@ -199,7 +201,7 @@ export class AgentDataService {
   ): Observable<HttpResponse<AgentProfile>> {
     return this.http.post<AgentProfile>(
       `${this.base}/agent-portal/register`,
-      data,
+      { ...data, acquisition: this.acquisition.forAgentSignup() },
       { observe: 'response' },
     );
   }

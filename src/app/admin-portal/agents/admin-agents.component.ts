@@ -26,8 +26,8 @@ export class AdminAgentsComponent implements OnInit {
   error = signal('');
   savingId = signal<number | null>(null);
 
-  // Default the queue to agents awaiting approval.
-  statusFilter = 'PENDING_REVIEW';
+  // New accounts are approved automatically, so show all statuses by default.
+  statusFilter = '';
 
   // Pagination
   page = signal(0);

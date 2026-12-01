@@ -111,15 +111,21 @@ export class AppComponent {
     // Shows the global loading overlay for the duration of route navigation
     // (including lazy chunk fetch + guards/resolvers) so users don't see a
     // frozen screen while the next page loads.
+    let initialNavigationComplete = false;
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
-        this.loadingService.show();
+        // The agent landing page is server-rendered and already visible during hydration.
+        // Do not cover its search form while the initial route and lazy chunks settle.
+        const agentLanding = event.url.split(/[?#]/, 1)[0] === '/agent-home' ||
+          (event.url.split(/[?#]/, 1)[0] === '/' && this.hostContext.isAgentHost);
+        if (initialNavigationComplete || !agentLanding) this.loadingService.show();
       } else if (
         event instanceof NavigationEnd ||
         event instanceof NavigationCancel ||
         event instanceof NavigationError
       ) {
         this.loadingService.hide();
+        if (event instanceof NavigationEnd) initialNavigationComplete = true;
       }
     });
   }

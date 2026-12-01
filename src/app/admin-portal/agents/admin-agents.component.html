@@ -31,6 +31,7 @@
           <th>Contact</th>
           <th>Code</th>
           <th>Registered</th>
+          <th>Signup source</th>
           <th>Status</th>
           <th>Actions</th>
         </tr>
@@ -38,10 +39,10 @@
       <tbody>
         @if (loading()) {
           @for (i of [1,2,3,4,5]; track i) {
-            <tr class="skeleton-row"><td colspan="7"><div class="skeleton-line"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="8"><div class="skeleton-line"></div></td></tr>
           }
         } @else if (agents().length === 0) {
-          <tr><td colspan="7" class="empty-cell">No agents in this view.</td></tr>
+          <tr><td colspan="8" class="empty-cell">No agents in this view.</td></tr>
         } @else {
           @for (agent of agents(); track agent.id) {
             <tr>
@@ -55,6 +56,7 @@
               </td>
               <td class="muted">{{ agent.agentCode || '—' }}</td>
               <td class="muted">{{ agent.createdDate | date:'dd MMM yyyy' }}</td>
+              <td><div class="stacked"><span>{{ agent.acquisition?.source || 'Unknown' }}</span><span class="muted" *ngIf="agent.acquisition?.landingPage">Landed: {{ agent.acquisition?.landingPage }}</span><span class="muted" *ngIf="agent.acquisition?.signupPage">Signed up: {{ agent.acquisition?.signupPage }}</span><span class="muted" *ngIf="agent.acquisition?.utmCampaign">Campaign: {{ agent.acquisition?.utmCampaign }}</span></div></td>
               <td><span class="badge" [class]="badgeClass(agent.profileStatus)">{{ statusLabel(agent.profileStatus) }}</span></td>
               <td>
                 <div class="action-group">
