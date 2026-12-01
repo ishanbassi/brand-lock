@@ -18,6 +18,7 @@ import {
 } from '../../../models/agent.model';
 import { environment } from '../../../environments/environment';
 import { getTrademarkDetailNavigation, TrademarkDetailNavigation } from '../ui/trademark-detail-navigation';
+import { createTrademarkPrintFrame, printTrademark, PrintSection } from '../ui/print-trademark';
 
 /**
  * Everything about one mark in the agent's portfolio, and the only place its actions live.
@@ -118,6 +119,7 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
 
   // Export
   exporting = signal<ExportFormat | null>(null);
+  private printFrame?: HTMLIFrameElement;
 
   /** The mark's public B2/CDN artwork URL. */
   artworkUrl = signal<string | null>(null);
@@ -206,6 +208,7 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.printFrame?.remove();
     this.releaseArtwork();
     this.refreshPoll?.unsubscribe();
     this.registryDocumentsPoll?.unsubscribe();
@@ -234,31 +237,79 @@ export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
   // ── Export ───────────────────────────────────────────────────────────────
 
   export(format: ExportFormat): void {
-    if (this.exporting()) return;
-    this.exporting.set(format);
     const tm = this.mark();
+    if (this.exporting() || !tm) return;
+    if (format === 'pdf' && (this.proceedingsLoading() || this.documentsLoading() || this.journalConflictsLoading())) {
+      this.error.set('Please wait for the trademark details to finish loading before printing.');
+      return;
+    }
+    this.error.set('');
+    this.exporting.set(format);
+    if (format === 'pdf') {
+      this.printPortfolioTrademark(tm);
+      return;
+    }
     const key = tm?.applicationNo
       ? String(tm.applicationNo)
       : fileSlug(tm?.name, 'trademark');
-    const request =
-      format === 'excel'
-        ? this.agentDataService.exportTrademarkExcel(this.trademarkId)
-        : this.agentDataService.exportTrademarkPdf(this.trademarkId);
+    const request = this.agentDataService.exportTrademarkExcel(this.trademarkId);
     request.subscribe({
       next: (blob) => {
         saveBlob(
           blob,
-          `trademark-${key}.${format === 'excel' ? 'xlsx' : 'pdf'}`,
+          `trademark-${key}.xlsx`,
         );
         this.exporting.set(null);
       },
       error: () => {
         this.error.set(
-          `Could not generate the ${format === 'excel' ? 'Excel file' : 'PDF'}.`,
+          'Could not generate the Excel file.',
         );
         this.exporting.set(null);
       },
     });
+  }
+
+  private printPortfolioTrademark(tm: AgentPortfolioTrademark): void {
+    const sections: PrintSection[] = [
+      { title: 'Publication contacts', fields: [
+        { label: 'Proprietor address', value: tm.proprietorAddress },
+        { label: 'Agent', value: tm.agentName }, { label: 'Agent address', value: tm.agentAddress },
+      ] },
+      ...this.proceedings()?.cases.map((item, i) => ({ title: `Registry case ${i + 1}`, fields: [
+        { label: 'Type', value: item.caseType }, { label: 'Case number', value: item.caseNumber },
+        { label: 'Filed', value: item.caseDate }, { label: 'Status', value: item.caseStatus },
+        { label: 'Opponent code', value: item.opponentCode }, { label: 'Opponent', value: item.opponentName },
+        { label: 'Opponent address', value: item.opponentAddress }, { label: 'Attorney', value: item.attorneyName },
+        { label: 'Attorney address', value: item.attorneyAddress }, { label: 'Decision', value: item.decision },
+      ] })) ?? [],
+      ...this.proceedings()?.hearings.map((item, i) => ({ title: `Hearing ${i + 1}`, fields: [
+        { label: 'Date', value: item.hearingDate }, { label: 'Case number', value: item.registryCaseNo },
+        { label: 'Category', value: item.hearingCategory }, { label: 'Slot', value: item.hearingSlot },
+        { label: 'Room', value: item.hearingRoom }, { label: 'Hearing link', value: item.hearingUrl },
+      ] })) ?? [],
+      { title: 'Documents', fields: this.documents().map(doc => ({
+        label: doc.originalFileName || 'Document', value: [this.documentTypeLabel(doc.documentType), doc.documentDate, doc.notes].filter(Boolean).join(' · '),
+      })) },
+      { title: 'Custom columns', fields: this.customFields().map(field => ({ label: field.label, value: this.customValues[field.fieldKey] || '—' })) },
+      { title: 'Journal watchdog', fields: this.latestJournalConflicts().map(item => ({
+        label: item.conflictingTrademarkName || 'Unnamed conflicting mark',
+        value: `Class ${item.conflictingTmClass || '—'} · ${item.riskLevel || 'Unrated'} · ${Math.round((item.similarityScore || 0) * 100)}%`,
+      })) },
+    ];
+    this.printFrame ??= createTrademarkPrintFrame();
+    void printTrademark(this.printFrame, {
+      name: tm.name, applicationNo: tm.applicationNo, trademarkStatus: tm.trademarkStatus,
+      artworkUrl: this.artworkUrl(), details: tm.details,
+      fields: [
+        { label: 'Proprietor', value: tm.proprietorName }, { label: 'Nice classification', value: tm.tmClass },
+        { label: 'Filing date', value: tm.applicationDate }, { label: 'Renewal due date', value: tm.renewalDate },
+        { label: 'State', value: tm.state }, { label: 'Publication source', value: tm.source },
+        { label: 'Mark type', value: tm.type }, { label: 'Last confirmed', value: tm.registrySyncedDate },
+      ],
+      sections,
+    }).catch(() => this.error.set('Could not prepare the print view. Please try again.'))
+      .finally(() => this.exporting.set(null));
   }
 
   // ── Registry refresh ─────────────────────────────────────────────────────
