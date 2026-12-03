@@ -1,59 +1,39 @@
 <div class="admin-page">
-  <div class="page-header">
-    <div><h1 class="page-title">Agent outreach</h1><p class="page-sub">Select agents to send the fixed portfolio management email.</p></div>
+  <div class="page-header outreach-header">
+    <div><h1 class="page-title">Agent outreach</h1><p class="page-sub">Track the portfolio management email campaign.</p></div>
+    <button type="button" class="btn-ghost" (click)="refresh()">Refresh progress</button>
   </div>
-
-  <div class="outreach-summary">
-    <div><strong>Free Trademark Portfolio Management Software</strong><p class="page-sub">The same email is sent individually to each selected address. Maximum {{ maxRecipients }} per send.</p></div>
+  @if (campaignError()) { <div class="alert-error" role="alert">{{ campaignError() }}</div> }
+  @if (campaign(); as status) {
+    <section class="campaign" aria-labelledby="campaign-heading">
+      <div class="campaign-heading"><div><h2 id="campaign-heading">{{ status.completed ? 'Campaign complete' : 'Campaign in progress' }}</h2>
+        <p>{{ status.completed ? 'The campaign has stopped sending.' : 'Emails are sent automatically between 10 am and 5 pm India time.' }}</p></div>
+        <span class="campaign-state" [class.complete]="status.completed">{{ status.completed ? 'Complete' : 'Scheduled' }}</span></div>
+      <div class="campaign-stats">
+        <div><strong>{{ status.sent }}</strong><span>Accepted by mail server</span></div>
+        <div><strong>{{ status.remaining }}</strong><span>Eligible records remaining</span></div>
+        <div><strong>{{ status.today }} / 50</strong><span>Attempts today</span></div>
+        <div><strong>{{ status.needsReview }}</strong><span>Attempts needing review</span></div>
+      </div>
+      <p class="campaign-note">Each agent receives at most one email. Agents with an active plan are excluded. Duplicate email addresses are contacted once. Attempts with uncertain delivery are not retried.</p>
+      @if (status.completed && status.notificationState === 'UNKNOWN') { <p class="campaign-note" role="alert">The completion notification could not be confirmed. Check the mail server.</p> }
+      @if (status.completed && status.notificationState === 'PENDING') { <p class="campaign-note">The admin completion notification is pending.</p> }
+    </section>
+  } @else if (!campaignError()) { <p role="status">Loading campaign progress…</p> }
+  <section class="message-section" aria-labelledby="message-heading">
+    <div><h2 id="message-heading">Campaign email</h2><p>Free Trademark Portfolio Management Software</p></div>
     <button type="button" class="btn-ghost" (click)="showPreview()">{{ preview() ? 'Hide preview' : 'Preview email' }}</button>
-  </div>
-  @if (preview()) { <iframe class="email-preview" title="Outreach email preview" sandbox [src]="preview()"></iframe> }
-
-  <form class="filter-bar" (ngSubmit)="searchAgents()">
-    <label for="agent-search" class="visually-hidden">Search agents</label>
-    <input id="agent-search" class="filter-select outreach-search" name="search" [(ngModel)]="search" placeholder="Search name, firm, email or code">
-    <button type="submit" class="btn-ghost">Search</button>
-  </form>
-  <div class="outreach-actions">
-    <span>{{ selected().size }} selected · {{ total() }} agents with an email</span>
-    <div><button type="button" class="btn-ghost" (click)="clear()" [disabled]="!selected().size || sending()">Clear selection</button>
-      <button type="button" class="outreach-send" (click)="send()" [disabled]="!selected().size || sending()">{{ sending() ? 'Sending…' : 'Send email' }}</button></div>
-  </div>
-  @if (selected().size) {
-    <details class="selection-review">
-      <summary>Review selected agents ({{ selected().size }})</summary>
-      <ul>@for (agent of selected().values(); track agent.id) {
-        <li>{{ agent.fullName || 'Agent' }} — {{ agent.email }} <button type="button" class="btn-ghost" [disabled]="sending()" (click)="toggle(agent, false)" [attr.aria-label]="'Remove ' + agent.email">Remove</button></li>
-      }</ul>
-    </details>
-  }
+  </section>
   @if (error()) { <div class="alert-error" role="alert">{{ error() }}</div> }
-  @if (result()) { <p class="outreach-result" role="status">{{ result() }}</p> }
-  <div class="table-card outreach-table">
-    <table class="data-table">
-      <thead><tr><th>Select</th><th>Agent</th><th>Firm</th><th>Email</th><th>Code</th><th>Account</th></tr></thead>
-      <tbody>
-        @if (loading()) { <tr><td colspan="6" class="empty-cell">Loading agents…</td></tr> }
-        @else if (!agents().length) { <tr><td colspan="6" class="empty-cell">No agents found with an email address.</td></tr> }
-        @else { @for (agent of agents(); track agent.id) {
-          <tr><td><input type="checkbox" [checked]="selected().has(agent.id)" [disabled]="sending() || (!selected().has(agent.id) && selected().size >= maxRecipients)" [attr.aria-label]="'Select ' + (agent.fullName || agent.email)" (change)="toggle(agent, $any($event.target).checked)"></td>
-            <td class="cell-strong">{{ agent.fullName || '—' }}</td><td>{{ agent.companyName || '—' }}</td><td>{{ agent.email }}</td><td>{{ agent.agentCode || '—' }}</td><td>{{ agent.userId ? 'Registered' : 'Directory' }}</td></tr>
-        } }
-      </tbody>
-    </table>
-  </div>
-  <div class="pagination"><button type="button" class="btn-ghost" [disabled]="page() === 0 || loading()" (click)="changePage(-1)">Previous</button>
-    <span class="page-info">Page {{ page() + 1 }}</span><button type="button" class="btn-ghost" [disabled]="(page() + 1) * pageSize >= total() || loading()" (click)="changePage(1)">Next</button></div>
-
+  @if (preview()) { <iframe class="email-preview" title="Outreach email preview" sandbox [src]="preview()"></iframe> }
   <section class="outreach-history" aria-labelledby="history-heading">
-    <div class="history-header"><div><h2 id="history-heading">Send history</h2><p class="page-sub">An image load is an estimated open. Privacy protections and blocked images can affect it.</p></div>
-      <button type="button" class="btn-ghost" (click)="loadHistory()" [disabled]="historyLoading()">Refresh</button></div>
+    <div class="history-header"><h2 id="history-heading">Send history</h2><p class="page-sub">Image loads are estimates of opens; privacy protections and blocked images can affect them.</p></div>
     @if (historyError()) { <div class="alert-error" role="alert">{{ historyError() }}</div> }
     <div class="table-card outreach-table"><table class="data-table">
       <thead><tr><th>Agent</th><th>Email</th><th>Sent / attempted</th><th>Status</th><th>First image load</th><th>Last image load</th></tr></thead>
       <tbody>
         @if (historyLoading()) { <tr><td colspan="6" class="empty-cell">Loading history…</td></tr> }
-        @else if (!history().length) { <tr><td colspan="6" class="empty-cell">No tracked outreach sends yet.</td></tr> }
+        @else if (!history().length) { <tr><td colspan="6" class="empty-cell">No outreach attempts yet.</td></tr> }
         @else { @for (item of history(); track $index) {
           <tr><td class="cell-strong">{{ item.agentName || '—' }}</td><td>{{ item.email }}</td><td>{{ (item.acceptedAt || item.createdAt) | date:'dd MMM yyyy, h:mm a' }}</td>
             <td>{{ statusLabel(item) }}</td><td>{{ item.firstOpenedAt ? (item.firstOpenedAt | date:'dd MMM yyyy, h:mm a') : '—' }}</td><td>{{ item.lastOpenedAt ? (item.lastOpenedAt | date:'dd MMM yyyy, h:mm a') : '—' }}</td></tr>

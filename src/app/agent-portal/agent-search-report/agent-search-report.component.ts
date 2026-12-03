@@ -9,6 +9,7 @@ import { AgentDataService } from '../../shared/services/agent-data.service';
 import { ExportFormat, ExportMenuComponent } from '../ui/export-menu.component';
 import { fileSlug, saveBlob } from '../ui/save-blob';
 import { AgentApplicationNumberSearchComponent, ApplicationNumberLookup } from '../agent-application-number-search/agent-application-number-search.component';
+import { trademarkStatusTone } from '../ui/trademark-status';
 import { AgentPageSkeletonComponent } from '../ui/agent-page-skeleton.component';
 import { environment } from '../../../environments/environment';
 
@@ -772,6 +773,7 @@ export class AgentSearchReportComponent implements OnInit {
         .field:first-child .value { color:${accent}; font-size:10pt; font-weight:700; }
         .risk { font-weight:700; }
         .risk.high { color:#a12b2b; } .risk.medium { color:#895600; } .risk.low { color:#24643a; }
+        .status-positive { color:#11603b; } .status-negative { color:#a12b2b; } .status-warning { color:#795000; } .status-unknown { color:#596575; }
         footer { margin-top:12px; padding-top:7px; border-top:1px solid #d8dde4; color:#596575; font-size:8pt; }
         @media screen { body { padding:24px; } }
       </style></head><body>
@@ -806,7 +808,10 @@ export class AgentSearchReportComponent implements OnInit {
           ${this.printField('Class', row.tmClass)}
           ${this.printField('Proprietor', row.proprietorName, 'wide')}
           ${this.printField('Proprietor address', row.proprietorAddress, 'full')}
-          ${this.printField('Status', this.statusLabel(row))}
+          ${this.printField('Agent / attorney name', row.agentName, 'wide')}
+          ${this.printField('Agent / attorney address', row.agentAddress, 'wide')}
+          ${this.printField('Conditions', row.restrictions, 'full')}
+          ${this.printField('Status', `<span class="status-${trademarkStatusTone(row.trademarkStatus)}">${this.escapeHtml(this.statusLabel(row))}</span>`, '', true)}
           ${this.printField('Filed', this.formatDate(row.applicationDate))}
           ${this.printField('Renewal', this.formatDate(row.renewalDate))}
           ${this.printField('Journal no.', row.journalNo)}
@@ -877,12 +882,7 @@ export class AgentSearchReportComponent implements OnInit {
   }
 
   statusClass(row: SearchReportRow): string {
-    const status = row.trademarkStatus?.toUpperCase() ?? '';
-    if (status.includes('REGISTERED')) return 'status-registered';
-    if (status.includes('OBJECTED') || status.includes('OPPOSED')) return 'status-contested';
-    if (status.includes('EXAMINATION') || status.includes('ADVERTISED')) return 'status-pending';
-    if (status.includes('ABANDONED') || status.includes('WITHDRAWN') || status.includes('REJECTED')) return 'status-closed';
-    return 'status-unknown';
+    return { positive: 'status-registered', negative: 'status-contested', warning: 'status-pending', unknown: 'status-unknown' }[trademarkStatusTone(row.trademarkStatus)];
   }
 
   formatDate(iso?: string): string {

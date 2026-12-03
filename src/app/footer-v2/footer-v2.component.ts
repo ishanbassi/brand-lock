@@ -1,4 +1,4 @@
-import { Component, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, EventEmitter, Inject, Output, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { SharedModule } from '../shared/shared.module';
 import { AuthService } from '../../models/auth.services';
@@ -10,6 +10,7 @@ import { AuthService } from '../../models/auth.services';
   styleUrl: './footer-v2.component.scss'
 })
 export class FooterV2Component {
+  @Output() readonly favoritesClick = new EventEmitter<void>();
   private readonly isBrowser: boolean;
 
   constructor(

@@ -527,6 +527,9 @@ export interface SearchReportRow {
   tmClass?: number;
   proprietorName?: string;
   proprietorAddress?: string;
+  agentName?: string;
+  agentAddress?: string;
+  restrictions?: string;
   applicationDate?: string;
   renewalDate?: string;
   details?: string;

@@ -29,13 +29,14 @@ export function printTrademark(frame: HTMLIFrameElement, mark: PrintableTrademar
       header { border-bottom: 3px solid #1f4e79; padding-bottom: 12px; margin-bottom: 18px; }
       h1 { margin: 0 0 4px; font-size: 20pt; } h2 { color: #1f4e79; font-size: 12pt; margin: 22px 0 10px; }
       .meta, .label { color: #596575; } .summary { display: flex; gap: 20px; align-items: flex-start; }
+      .status-positive { color:#11603b; } .status-negative { color:#a12b2b; } .status-warning { color:#795000; } .status-unknown { color:#596575; }
       .artwork { width: 120px; height: 120px; object-fit: contain; border: 1px solid #d8dde4; flex-shrink: 0; }
       .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; flex: 1; }
       .field { overflow-wrap: anywhere; white-space: pre-wrap; } .label { display: block; font-size: 8pt; font-weight: bold; text-transform: uppercase; margin-bottom: 3px; }
       .description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
       footer { margin-top: 22px; border-top: 1px solid #d8dde4; padding-top: 8px; color: #596575; font-size: 8pt; }
     </style></head><body>
-    <header><h1>${escape(mark.name || 'Untitled mark')}</h1><div class="meta">Trademark record · Application ${escape(mark.applicationNo || '—')} · ${escape(mark.trademarkStatus || 'Status pending')}</div></header>
+    <header><h1>${escape(mark.name || 'Untitled mark')}</h1><div class="meta">Trademark record · Application ${escape(mark.applicationNo || '—')} · <span class="status-${trademarkStatusTone(mark.trademarkStatus)}">${escape(mark.trademarkStatus || 'Status pending')}</span></div></header>
     <h2>Trademark application details</h2><div class="summary">
     ${mark.artworkUrl ? `<img class="artwork" src="${escape(mark.artworkUrl)}" alt="Trademark artwork">` : ''}
     <div class="fields">${fields(mark.fields)}</div></div>
@@ -61,3 +62,5 @@ export function createTrademarkPrintFrame(): HTMLIFrameElement {
   document.body.appendChild(frame);
   return frame;
 }
+import { trademarkStatusTone } from './trademark-status';
+

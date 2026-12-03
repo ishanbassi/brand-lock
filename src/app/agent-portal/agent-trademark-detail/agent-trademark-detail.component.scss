@@ -67,3 +67,7 @@
 :host ::ng-deep ap-export-menu .export-panel {
   z-index: 50;
 }
+.trademark-status[data-tone='positive'] { background: #dcfce7; color: #14532d; }
+.trademark-status[data-tone='negative'] { background: #fee2e2; color: #991b1b; }
+.trademark-status[data-tone='warning'] { background: #fef3c7; color: #713f12; }
+.trademark-status[data-tone='unknown'] { background: #e9edf2; color: #374151; }

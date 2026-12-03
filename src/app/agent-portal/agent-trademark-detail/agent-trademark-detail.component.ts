@@ -19,6 +19,7 @@ import {
 import { environment } from '../../../environments/environment';
 import { getTrademarkDetailNavigation, TrademarkDetailNavigation } from '../ui/trademark-detail-navigation';
 import { createTrademarkPrintFrame, printTrademark, PrintSection } from '../ui/print-trademark';
+import { trademarkStatusTone } from '../ui/trademark-status';
 
 /**
  * Everything about one mark in the agent's portfolio, and the only place its actions live.
@@ -42,6 +43,7 @@ import { createTrademarkPrintFrame, printTrademark, PrintSection } from '../ui/p
   styleUrl: './agent-trademark-detail.component.scss',
 })
 export class AgentTrademarkDetailComponent implements OnInit, OnDestroy {
+  readonly statusTone = trademarkStatusTone;
   private readonly imageBaseUrl = environment.TrademarkImageBaseUrl;
   readonly documentTypes = AGENT_DOCUMENT_TYPES;
 

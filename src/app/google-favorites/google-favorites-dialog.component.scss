@@ -1,0 +1,25 @@
+:host { display: block; }
+.favorites-dialog { overflow: hidden; background: #fff; color: #121c2a; font-family: Inter, sans-serif; }
+.favorites-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 24px 8px; background: #fff; }
+.google-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #eff4ff; color: #434655; font-size: 12px; font-weight: 500; line-height: 16px; }
+.google-badge svg { width: 16px; height: 16px; flex: none; }
+.close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #434655; font-size: 24px; line-height: 1; cursor: pointer; }
+.close:hover, .later:hover { background: #eff4ff; }
+.body { display: flex; flex-direction: column; gap: 20px; padding: 12px 24px 24px; }
+h2 { margin: 0 0 8px; color: #121c2a; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.015em; }
+p { margin: 0; color: #434655; font-size: 14px; line-height: 20px; }
+.source-preview { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px; background: #eff4ff; }
+.source-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 8px; background: #004ac6; color: #fff; }
+.source-icon svg { width: 22px; height: 22px; }
+.source-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.source-details strong { font-size: 16px; font-weight: 600; line-height: 22px; }
+.source-details span { color: #434655; font-size: 13px; line-height: 18px; }
+.actions { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+.primary, .later { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 10px 20px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; cursor: pointer; }
+.primary { flex: 1; background: #004ac6; color: #fff; }
+.primary:hover { background: #2563eb; color: #fff; }
+.primary svg { width: 18px; height: 18px; }
+.later { background: transparent; color: #434655; }
+.footer-note { padding: 14px 24px; background: #eff4ff; color: #434655; font-size: 12px; line-height: 16px; text-align: center; }
+button:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+@media (max-width: 480px) { .actions { flex-direction: column-reverse; align-items: stretch; } .primary, .later { width: 100%; } }

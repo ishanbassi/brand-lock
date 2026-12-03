@@ -1,19 +1,17 @@
-.outreach-summary, .outreach-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.outreach-summary { padding: 1.25rem; background: #fff; border: 1px solid #e1e5ed; border-radius: 10px; }
-.outreach-summary p { margin: .4rem 0 0; }
-.outreach-actions { flex-wrap: wrap; }
-.outreach-actions > div { display: flex; gap: .5rem; }
-.outreach-search { min-width: min(100%, 320px); }
-.outreach-table { overflow-x: auto; }
-.outreach-send { border: 0; border-radius: 6px; padding: .6rem 1rem; background: #3730a3; color: white; font-weight: 600; cursor: pointer; }
-.outreach-send:disabled { opacity: .5; cursor: not-allowed; }
-.email-preview { display: block; width: 100%; height: 650px; border: 1px solid #e1e5ed; margin-bottom: 1rem; background: white; }
-.outreach-result { padding: .8rem; background: #f1f5f9; overflow-wrap: anywhere; }
-.selection-review { margin-bottom: 1rem; padding: .8rem; background: #fff; border: 1px solid #e1e5ed; border-radius: 6px; }
-.selection-review summary { cursor: pointer; font-weight: 600; }
-.selection-review ul { margin: .6rem 0 0; padding-left: 1.25rem; }
-.selection-review li { overflow-wrap: anywhere; }
+.outreach-header, .campaign-heading, .message-section { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.campaign { padding: 1.5rem; background: #fff; border: 1px solid #dce2ed; border-radius: 12px; }
+.campaign h2, .message-section h2, .history-header h2 { margin: 0 0 .4rem; font-size: 1.15rem; }
+.campaign-heading p, .message-section p { margin: 0; color: #536174; }
+.campaign-state { padding: .3rem .7rem; border-radius: 999px; color: #3730a3; background: #eeedff; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.campaign-state.complete { color: #166534; background: #e9f7ee; }
+.campaign-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.5rem 0; padding: 1.2rem 0; border-block: 1px solid #e7ebf1; }
+.campaign-stats div { display: flex; flex-direction: column; gap: .25rem; }
+.campaign-stats strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.campaign-stats span, .campaign-note { color: #536174; font-size: .875rem; }
+.campaign-note { margin: 0; line-height: 1.5; }
+.message-section { align-items: center; margin: 1.5rem 0; }
+.email-preview { display: block; width: 100%; height: 650px; border: 1px solid #dce2ed; margin-bottom: 1rem; background: white; }
 .outreach-history { margin-top: 2.5rem; }
-.history-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
-.history-header h2 { margin: 0 0 .4rem; font-size: 1.25rem; }
-@media (max-width: 600px) { .outreach-summary { align-items: flex-start; flex-direction: column; } }
+.history-header { margin-bottom: 1rem; }
+.outreach-table { overflow-x: auto; }
+@media (max-width: 700px) { .campaign-stats { grid-template-columns: repeat(2, 1fr); } .outreach-header, .message-section { align-items: flex-start; flex-direction: column; } }

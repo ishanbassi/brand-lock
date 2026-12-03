@@ -17,6 +17,9 @@ describe('AgentSearchReportComponent', () => {
     tmClass: 9,
     proprietorName: 'Alpha Industries',
     proprietorAddress: '1 Registry Road, Delhi',
+    agentName: 'Sharma',
+    agentAddress: 'Delhi office',
+    restrictions: 'Limited to software',
     applicationDate: '2025-01-15',
     renewalDate: '2035-01-15',
     trademarkStatus: 'Registered',
@@ -171,6 +174,20 @@ describe('AgentSearchReportComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/agent-portal/trademarks', row.trademarkId], { queryParams: { from: 'search-report' } });
   });
 
+  it('enables both details buttons for an application-number result and opens its registry record', () => {
+    const fixture = TestBed.createComponent(AgentSearchReportComponent);
+    const viewComponent = fixture.componentInstance;
+    viewComponent.receiveApplicationNumberResults({ query: '123456', results: [{ id: 7, name: 'ALPHA', applicationNo: 123456 }] });
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.details-button') as NodeListOf<HTMLButtonElement>;
+    expect(buttons.length).toBe(2);
+    buttons.forEach(button => expect(button.disabled).toBeFalse());
+    buttons[0].click();
+    expect(router.navigate).toHaveBeenCalledWith(['/agent-portal/trademarks', 7], { queryParams: { from: 'search-report' } });
+    fixture.destroy();
+  });
+
   it('includes every on-screen result field in the printable PDF markup', () => {
     component.reportSearchType = 'phonetic';
     const html = (component as unknown as { printableResults(rows: SearchReportRow[]): string }).printableResults([row]);
@@ -181,6 +198,9 @@ describe('AgentSearchReportComponent', () => {
       'Class',
       'Proprietor',
       'Proprietor address',
+      'Agent / attorney name',
+      'Agent / attorney address',
+      'Conditions',
       'Status',
       'Filed',
       'Renewal',
@@ -192,5 +212,9 @@ describe('AgentSearchReportComponent', () => {
     }
     expect(html).toContain('1 Registry Road, Delhi');
     expect(html).toContain('Software and scientific instruments');
+    expect(html).toContain('Sharma');
+    expect(html).toContain('Delhi office');
+    expect(html).toContain('Limited to software');
+    expect(html).toContain('status-positive');
   });
 });

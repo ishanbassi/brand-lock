@@ -101,11 +101,11 @@
                   {{ mark()!.name || "Untitled mark" }}
                 </h1>
                 <span
-                  class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1 font-label-lg text-label-lg leading-none text-on-secondary-container shadow-sm"
+                  class="trademark-status inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-label-lg text-label-lg leading-none shadow-sm" [attr.data-tone]="statusTone(mark()!.trademarkStatus)"
                   ><span
                     class="material-symbols-outlined text-[16px]"
                     style="font-variation-settings: &quot;FILL&quot; 1"
-                    >check_circle</span
+                    >{{ statusTone(mark()!.trademarkStatus) === 'positive' ? 'check_circle' : statusTone(mark()!.trademarkStatus) === 'negative' ? 'cancel' : statusTone(mark()!.trademarkStatus) === 'warning' ? 'schedule' : 'help' }}</span
                   >{{ mark()!.trademarkStatus || "Status pending" }}</span
                 >
                 <span

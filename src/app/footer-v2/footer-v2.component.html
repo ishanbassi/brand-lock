@@ -18,6 +18,7 @@
           <li><a routerLink="/iso/iso-9001-2015">ISO</a></li>
           <li><a routerLink="/blogs">Articles</a></li>
           <li><a routerLink="/about-us">About</a></li>
+          <li><button class="favorites-link" type="button" (click)="favoritesClick.emit()">Add to Google favorites</button></li>
           <li *ngIf="!isLoggedIn"><a routerLink="/create-account">Create Account</a></li>
           <li *ngIf="!isLoggedIn"><a routerLink="/login">Login</a></li>
           <li *ngIf="isLoggedIn"><a routerLink="/portal/dashboard">Dashboard</a></li>
