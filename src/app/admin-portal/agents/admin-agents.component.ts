@@ -2,7 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { AdminAgentService } from '../services/admin-agent.service';
+import { AdminAgentService, AgentActivitySummary, AgentActivityDetail } from '../services/admin-agent.service';
+import { HostContextService } from '../../shared/services/host-context.service';
+import { environment } from '../../../environments/environment';
 import {
   AGENT_STATUS_OPTIONS,
   IAdminAgent,
@@ -20,14 +22,24 @@ import {
 export class AdminAgentsComponent implements OnInit {
   private readonly adminAgentService = inject(AdminAgentService);
   private readonly toast = inject(ToastrService);
+  private readonly hostContext = inject(HostContextService);
 
   agents = signal<IAdminAgent[]>([]);
   loading = signal(true);
   error = signal('');
   savingId = signal<number | null>(null);
+  supportId = signal<number | null>(null);
+  activity = signal<Record<number, AgentActivitySummary>>({});
+  activityTotals = signal<{ active7: number; active30: number } | null>(null);
+  popularFeatures = signal<{ eventType: string; agentCount: number }[]>([]);
+  activityError = signal('');
+  selectedAgent = signal<IAdminAgent | null>(null);
+  activityDetail = signal<AgentActivityDetail | null>(null);
+  detailLoading = signal(false);
 
   // New accounts are approved automatically, so show all statuses by default.
   statusFilter = '';
+  activityFilter = '';
 
   // Pagination
   page = signal(0);
@@ -40,6 +52,31 @@ export class AdminAgentsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.adminAgentService.activitySummary().subscribe({
+      next: result => {
+        this.activity.set(Object.fromEntries(result.agents.map(item => [item.agentId, item])));
+        this.activityTotals.set(result.totals);
+        this.popularFeatures.set(result.features);
+      },
+      error: () => this.activityError.set('Could not load activity. Refresh the page to try again.'),
+    });
+  }
+
+  showActivity(agent: IAdminAgent): void {
+    if (this.selectedAgent()?.id === agent.id) { this.selectedAgent.set(null); return; }
+    this.selectedAgent.set(agent);
+    this.activityDetail.set(null);
+    this.activityError.set('');
+    this.detailLoading.set(true);
+    this.adminAgentService.activityDetail(agent.id).subscribe({
+      next: data => { if (this.selectedAgent()?.id === agent.id) { this.activityDetail.set(data); this.detailLoading.set(false); } },
+      error: () => { if (this.selectedAgent()?.id === agent.id) { this.activityError.set('Could not load this activity. Try again.'); this.detailLoading.set(false); } },
+    });
+  }
+
+  eventLabel(event: string): string {
+    const labels: Record<string, string> = { SIGN_IN: 'Signed in', DASHBOARD: 'Viewed dashboard', PORTFOLIO: 'Viewed portfolio', JOURNAL_WATCH: 'Viewed journal watch', NEW_FILINGS: 'Viewed new filings', DEADLINES: 'Viewed deadlines', SEARCH_REPORT: 'Viewed search reports', DOCUMENTS: 'Viewed documents', BILLING: 'Viewed billing', PROFILE: 'Viewed profile', OTHER: 'Viewed portal', EXPORT: 'Exported a report', REPORT_GENERATED: 'Generated a search report', WATCH_STARTED: 'Started a watch', PORTFOLIO_CHANGED: 'Changed portfolio' };
+    return labels[event] ?? event.replaceAll('_', ' ');
   }
 
   load(): void {
@@ -50,6 +87,7 @@ export class AdminAgentsComponent implements OnInit {
       sort: 'createdDate,desc',
     };
     if (this.statusFilter) req['status'] = this.statusFilter;
+    if (this.activityFilter) req['activity'] = this.activityFilter;
 
     this.adminAgentService.query(req).subscribe({
       next: res => {
@@ -81,6 +119,18 @@ export class AdminAgentsComponent implements OnInit {
         this.savingId.set(null);
         this.toast.error('Failed to update agent');
       },
+    });
+  }
+
+  openAgent(agent: IAdminAgent): void {
+    this.supportId.set(agent.id);
+    this.adminAgentService.openSupportSession(agent.id).subscribe({
+      next: ({ code }) => {
+        const path = '/support-session#' + encodeURIComponent(code);
+        const local = !environment.production && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        window.location.assign(local ? `http://localhost:4201${path}` : this.hostContext.urlOnAgentHost(path));
+      },
+      error: () => { this.supportId.set(null); this.toast.error('Could not open this agent account.'); },
     });
   }
 

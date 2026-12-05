@@ -28,6 +28,14 @@ export function authInterceptor(request: HttpRequest<unknown>, next: HttpHandler
     }
     return next(request).pipe(catchError((error) => {
       if (error.status === 401) {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('support-session')) {
+          sessionStorage.removeItem('support-session');
+          sessionStorage.removeItem('support-token');
+          sessionStorage.removeItem('support-user');
+          sessionStorage.removeItem('support-userProfile');
+          window.location.assign('/admin-portal/agents');
+          return throwError(() => error);
+        }
         stateStorageService.remove('token');
         stateStorageService.remove('user');
         sessionStorageService.remove('trademark');

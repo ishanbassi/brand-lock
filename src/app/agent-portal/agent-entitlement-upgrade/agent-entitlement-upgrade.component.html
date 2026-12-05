@@ -1,6 +1,21 @@
 @if (visible()) {
   <div class="upgrade-backdrop" role="presentation" (click)="onBackdropClick($event)">
     <section #dialog class="upgrade-dialog" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" aria-describedby="upgrade-description">
+      @if (capacityWarning(); as warning) {
+        <header class="upgrade-header">
+          <div class="upgrade-header__mark" aria-hidden="true"><ap-icon name="portfolio" [size]="18" /></div>
+          <h2 id="upgrade-title">{{ warning.count >= warning.limit ? 'Your portfolio is at its limit' : 'Your portfolio is approaching its limit' }}</h2>
+          <p id="upgrade-description">You’re using {{ warning.count | number }} of {{ warning.limit | number }} trademarks on {{ state()?.effectivePlanName }}.</p>
+        </header>
+        <div class="pro-plan">
+          @if (warning.detail) { <p>{{ warning.detail }}</p> }
+          <p>Your current plan continues to cover the trademarks already in your portfolio.</p>
+          <footer class="pro-plan__footer">
+            <button type="button" class="free-plan__continue" (click)="dismissCapacityWarning()">Not now</button>
+            <button #primaryAction type="button" class="subscribe" (click)="seeCapacityPlans()">See upgrade options</button>
+          </footer>
+        </div>
+      } @else {
       <header class="upgrade-header">
         <div class="upgrade-header__mark" aria-hidden="true"><ap-icon name="lock" [size]="18" /></div>
         <h2 id="upgrade-title">{{ heading() }}</h2>
@@ -17,7 +32,7 @@
       <div class="plan-grid">
         <section class="free-plan" aria-labelledby="free-plan-title">
           <div>
-            <div class="plan-heading"><h3 id="free-plan-title">Free access</h3><span>Current</span></div>
+            <div class="plan-heading"><h3 id="free-plan-title">Limited access</h3><span>Current</span></div>
             <p class="free-plan__price">₹0</p>
             <p class="free-plan__summary">{{ freeSummary() }}</p>
             <ul>
@@ -27,7 +42,7 @@
               <li><ap-icon name="lock" [size]="15" /> Monitoring, deadlines, and branding are unavailable</li>
             </ul>
           </div>
-          <button type="button" class="free-plan__continue" (click)="continueWithFree()">Continue with Free</button>
+          <button type="button" class="free-plan__continue" (click)="continueWithFree()">Continue with limited access</button>
         </section>
 
         <section class="pro-plan" aria-labelledby="pro-plan-title">
@@ -54,6 +69,7 @@
         </section>
       </div>
       @if (error()) { <p class="upgrade-error" role="alert">{{ error() }}</p> }
+      }
     </section>
   </div>
 }

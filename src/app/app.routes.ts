@@ -20,10 +20,10 @@ export const routes: Routes = [
         // Feature deep dives explain a portal capability before an agent signs in.
         path: 'agent-home/free-portfolio-management',
         loadComponent: () => import('./agent-portal/agent-free-portfolio/agent-free-portfolio.component').then(m => m.AgentFreePortfolioComponent),
-        title: 'Free Trademark Portfolio Management Software | Trademarx',
+        title: 'Trademark Portfolio Management Software | Trademarx',
         data: { agentSeo: {
-            title: 'Free Trademark Portfolio Management Software | Trademarx',
-            description: 'Organise up to 100 trademarks in a free portfolio workspace for Indian attorneys and IP practices, with journal conflict alerts, deadline tracking, and client reports.',
+            title: 'Trademark Portfolio Management Software | Trademarx',
+            description: 'Manage trademark portfolios with journal conflict alerts, deadlines and client reports. Explore plans for practices of different sizes.',
         } },
         canActivate: [agentHostGuard, agentHomeGuard],
     },

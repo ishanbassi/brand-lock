@@ -77,6 +77,15 @@ interface NavSection {
   styleUrl: './agent-portal-shell.component.scss',
 })
 export class AgentPortalShellComponent {
+  readonly supportAgent = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('support-session') : null;
+
+  exitSupport(): void {
+    sessionStorage.removeItem('support-session');
+    sessionStorage.removeItem('support-token');
+    sessionStorage.removeItem('support-user');
+    sessionStorage.removeItem('support-userProfile');
+    window.location.assign('/admin-portal/agents');
+  }
   /** Material Symbols used in the rail, matched to the visual language of the supplied design. */
   readonly navMaterialIcons: Partial<Record<IconName, string>> = {
     dashboard: 'dashboard',
@@ -324,6 +333,7 @@ export class AgentPortalShellComponent {
   }
 
   logout(): void {
+    if (this.supportAgent) { this.exitSupport(); return; }
     this.authService.logout();
     // A signed-out agent returns to the public agent landing page, where they can learn about
     // the portal or choose to sign in again.

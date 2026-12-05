@@ -47,6 +47,10 @@ export class AdminBillingService {
     return this.http.put<IAdminPlan>(`${this.resourceUrl}/plans/annual/price`, { amountPaise }, { observe: 'response' });
   }
 
+  updatePlanPrice(code: string, amountPaise: number): Observable<HttpResponse<IAdminPlan>> {
+    return this.http.put<IAdminPlan>(`${this.resourceUrl}/plans/${encodeURIComponent(code)}/price`, { amountPaise }, { observe: 'response' });
+  }
+
   /** Re-read one subscription from Razorpay and apply it now. */
   sync(id: number): Observable<HttpResponse<IAdminSubscriptionRow>> {
     return this.http.post<IAdminSubscriptionRow>(`${this.resourceUrl}/subscriptions/${id}/sync`, null, { observe: 'response' });

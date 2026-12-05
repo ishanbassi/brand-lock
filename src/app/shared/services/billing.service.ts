@@ -10,6 +10,7 @@ import {
   SubscribeResponse,
   SubscriptionPayment,
   SubscriptionChangeCheckout,
+  SubscriptionChangeQuote,
   SubscriptionPlan,
 } from '../../../models/billing.model';
 
@@ -74,8 +75,12 @@ export class BillingService {
   }
 
   /** Creates a replacement mandate which starts when the current paid period ends. */
-  changeSubscription(planCode: string): Observable<SubscriptionChangeCheckout> {
-    return this.http.post<SubscriptionChangeCheckout>(`${this.base}/change`, { planCode });
+  quoteChange(planCode: string): Observable<SubscriptionChangeQuote> {
+    return this.http.get<SubscriptionChangeQuote>(`${this.base}/change/quote`, { params: { planCode } });
+  }
+
+  changeSubscription(planCode: string, quotedUpfrontAmountPaise?: number): Observable<SubscriptionChangeCheckout> {
+    return this.http.post<SubscriptionChangeCheckout>(`${this.base}/change`, { planCode, quotedUpfrontAmountPaise });
   }
 
   /** Posts Checkout's result back. The answer is fresh state, so the portal unlocks without another request. */

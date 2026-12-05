@@ -57,8 +57,14 @@ export class AdminBillingComponent implements OnInit {
   compNote = '';
   comping = signal(false);
 
-  // ── Annual price ───────────────────────────────────────────────────────────
-  annualPriceRupees = 11988;
+  // ── Plan price ───────────────────────────────────────────────────────────
+  annualPriceRupees = 21588;
+  pricePlanCode = 'PRACTICE_ANNUAL';
+
+  selectPricePlan(code: string): void {
+    this.pricePlanCode = code;
+    this.annualPriceRupees = (this.plans().find(plan => plan.code === code)?.amountPaise ?? 0) / 100;
+  }
   savingAnnualPrice = signal(false);
 
   readonly statusCounts = computed(() => {
@@ -81,7 +87,7 @@ export class AdminBillingComponent implements OnInit {
   private loadOverview(): void {
     this.billing.overview().subscribe({
       next: res => this.overview.set(res.body),
-      error: () => {},
+      error: () => this.error.set('Could not load the billing overview.'),
     });
   }
 
@@ -90,10 +96,10 @@ export class AdminBillingComponent implements OnInit {
       next: res => {
         const plans = res.body ?? [];
         this.plans.set(plans);
-        const annual = plans.find(plan => plan.code === 'PRO_ANNUAL');
-        if (annual?.amountPaise) this.annualPriceRupees = annual.amountPaise / 100;
+        const selected = plans.find(plan => plan.code === this.pricePlanCode);
+        if (selected?.amountPaise != null) this.annualPriceRupees = selected.amountPaise / 100;
       },
-      error: () => {},
+      error: () => this.error.set('Could not load subscription plans. Reload the page to try again.'),
     });
   }
 
@@ -154,23 +160,23 @@ export class AdminBillingComponent implements OnInit {
   saveAnnualPrice(): void {
     const price = Number(this.annualPriceRupees);
     if (!Number.isInteger(price) || price < 1) {
-      this.toast.error('Enter a whole annual price in rupees.');
+      this.toast.error('Enter a whole price in rupees.');
       return;
     }
 
     this.savingAnnualPrice.set(true);
-    this.billing.updateAnnualPrice(price * 100).subscribe({
+    this.billing.updatePlanPrice(this.pricePlanCode, price * 100).subscribe({
       next: res => {
         this.savingAnnualPrice.set(false);
         const updated = res.body as IAdminPlan;
         this.plans.update(list => list.map(plan => (plan.code === updated.code ? updated : plan)));
         this.annualPriceRupees = (updated.amountPaise ?? 0) / 100;
-        this.toast.success('Annual price saved. Provision the new Razorpay plan before checkout uses it.');
+        this.toast.success('Price saved. Provision the new Razorpay plan before checkout uses it.');
         this.loadOverview();
       },
       error: err => {
         this.savingAnnualPrice.set(false);
-        this.toast.error(err?.error?.detail || err?.error?.title || 'Could not update the annual price.');
+        this.toast.error(err?.error?.detail || err?.error?.title || 'Could not update the price.');
       },
     });
   }

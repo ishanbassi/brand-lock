@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, finalize, forkJoin, of, switchMap, takeUntil } from 'rxjs';
 import { AgentHomeDirectoryEntry, AgentHomePortfolioPreview, AgentRegistration } from '../../../models/agent.model';
-import { SubscriptionPlan } from '../../../models/billing.model';
+import { SubscriptionPlan, plansForPortfolio } from '../../../models/billing.model';
 import { AuthService } from '../../../models/auth.services';
 import { Login } from '../../../models/login';
 import { LoadingService } from '../../common/loading.service';
@@ -17,6 +17,7 @@ import { ScriptLoaderService } from '../../shared/services/script-loader.service
 import { WindowRefService } from '../../shared/services/window-ref.service';
 import { ReCaptchaV3Service } from 'ng-recaptcha-2';
 import { ToastrService } from 'ngx-toastr';
+import { isValidAgentPhoneNumber } from './agent-phone-number';
 
 @Component({
   selector: 'app-agent-onboarding-modal',
@@ -33,7 +34,7 @@ import { ToastrService } from 'ngx-toastr';
             <form *ngIf="mode() === 'sign-up'; else signInForm" class="form" (ngSubmit)="submitRegistration()" novalidate>
               <label>Your name <span class="field"><span class="material-symbols-outlined">person</span><input name="name" [(ngModel)]="formData.firstName" autocomplete="name" placeholder="e.g. Adv. Ishan Bassi" [disabled]="submitting()" /></span></label>
               <label>Email address <span class="field"><span class="material-symbols-outlined">mail</span><input name="email" type="email" [(ngModel)]="formData.email" autocomplete="email" placeholder="you@firm.com" [disabled]="submitting()" /></span></label>
-              <label>Mobile number <span class="field"><span class="material-symbols-outlined">phone</span><input name="phoneNumber" type="tel" [(ngModel)]="formData.phoneNumber" autocomplete="tel" placeholder="+91 98765 43210" [disabled]="submitting()" /></span></label>
+              <label>Mobile number (optional) <span class="field"><span class="material-symbols-outlined">phone</span><input name="phoneNumber" type="tel" inputmode="tel" maxlength="20" [(ngModel)]="formData.phoneNumber" autocomplete="tel" placeholder="+91 98765 43210" [disabled]="submitting()" /></span></label>
               <label>Password <span class="field"><span class="material-symbols-outlined">lock</span><input name="password" [type]="passwordVisible ? 'text' : 'password'" [(ngModel)]="formData.password" autocomplete="new-password" placeholder="At least 6 characters" [disabled]="submitting()" /><button type="button" (click)="passwordVisible = !passwordVisible" [disabled]="submitting()"><span class="material-symbols-outlined">{{ passwordVisible ? 'visibility_off' : 'visibility' }}</span></button></span></label>
               <p *ngIf="error()" class="error" role="alert">{{ error() }}</p><button class="primary" type="submit" [disabled]="submitting()">{{ submitting() ? 'Setting up your workspace…' : 'Create account and continue' }} <span class="material-symbols-outlined">{{ submitting() ? 'progress_activity' : 'arrow_forward' }}</span></button>
             </form>
@@ -73,7 +74,6 @@ import { ToastrService } from 'ngx-toastr';
                   <span class="material-symbols-outlined" aria-hidden="true">layers</span><span><strong>{{ registryClaimCount() }} name {{ registryClaimCount() === 1 ? 'variation' : 'variations' }} selected</strong><small>{{ registrySelectedTrademarkCount() | number }} potential trademarks found</small></span><span class="summary-state"><span class="material-symbols-outlined">check_circle</span> Ready</span>
                 </div>
                 <ng-template #registryPreview><span class="registry-summary" *ngIf="preview; else readyForSearch"><span class="material-symbols-outlined">layers</span><span><strong>{{ preview.totalMarks | number }} marks ready</strong><small>{{ preview.displayName }}</small></span><span class="summary-state"><span class="material-symbols-outlined">check_circle</span> Selected</span></span><ng-template #readyForSearch><span class="registry-summary"><span class="material-symbols-outlined">public</span><span><strong>Official registry search</strong><small>Choose one or more matching names</small></span><span class="summary-state">Public source</span></span></ng-template></ng-template>
-                <p *ngIf="hasFreePortfolioAccess()" class="free-access-hint" aria-live="polite"><span class="material-symbols-outlined" aria-hidden="true">verified</span>Your {{ registrySelectedTrademarkCount() | number }} marks qualify for free access — no plan needed.</p>
               </section>
               <button type="button" class="method-card upload-card" [class.selected]="portfolioMethod() === 'upload'" [attr.aria-checked]="portfolioMethod() === 'upload'" role="radio" (click)="selectPortfolioMethod('upload')">
                 <span class="method-badge neutral"><span class="material-symbols-outlined">table_view</span> Custom spreadsheets</span>
@@ -91,50 +91,63 @@ import { ToastrService } from 'ngx-toastr';
               .stepper .material-symbols-outlined{font-family:'Material Symbols Outlined'!important;font-size:13px!important;font-weight:normal!important;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 20;line-height:20px!important}
               .import-methods .method-icon,.import-methods .upload-icon{align-items:center;display:inline-flex!important;justify-content:center;margin:0!important}
               .import-methods .method-icon{flex:0 0 40px}
-              .free-access-hint{align-items:center;background:#e7faf0;border-radius:8px;color:#005137;display:flex;font:700 11px/16px 'Plus Jakarta Sans',sans-serif;gap:7px;margin:0;padding:8px 10px}
-              .free-access-hint .material-symbols-outlined{color:inherit;font-size:17px;margin:0}.registry-card .free-access-hint{margin-top:0}
             </style>
-            <footer class="portfolio-footer"><button type="button" class="text" (click)="skipPortfolioSetup()">Skip portfolio setup</button><button type="button" class="primary" (click)="continuePortfolioSetup()" [disabled]="submitting()">{{ submitting() ? 'Connecting portfolio…' : canSkipPlanSelection() ? "Let's go" : 'Select Plan' }} <span class="material-symbols-outlined">arrow_forward</span></button></footer>
+            <footer class="portfolio-footer"><button type="button" class="text" (click)="skipPortfolioSetup()">Skip portfolio setup</button><button type="button" class="primary" (click)="continuePortfolioSetup()" [disabled]="submitting()">{{ submitting() ? 'Connecting portfolio…' : 'View plans' }} <span class="material-symbols-outlined">arrow_forward</span></button></footer>
           </div>
           <div *ngSwitchCase="'trial'" class="step trial-step">
             <span class="step-label">Step 3 of 3 · Start your trial</span>
             <h2>Your workspace is ready</h2>
-            <p>Explore the complete portfolio, monitoring, and docketing workflow with a 14-day Pro trial.</p>
+            <p>Choose a plan for your portfolio and try it for 14 days.</p>
             <div class="billing" role="group" aria-label="Billing interval">
               <button type="button" [class.selected]="trialBilling() === 'annual'" (click)="trialBilling.set('annual')">Annual <span *ngIf="trialAnnualSavingPercent()">save {{ trialAnnualSavingPercent() }}%</span></button>
               <button type="button" [class.selected]="trialBilling() === 'monthly'" (click)="trialBilling.set('monthly')">Monthly</button>
             </div>
-            <section class="trial" aria-labelledby="trial-plan-title">
+            <fieldset *ngIf="availableTrialPlans().length > 1" class="trial-plan-picker">
+              <legend>Portfolio capacity</legend>
+              <div class="trial-plan-grid">
+                <label *ngFor="let option of availableTrialPlans()" class="trial-plan-card"
+                  [class.trial-plan-card--selected]="trialPlan()?.code === option.code">
+                  <input type="radio" name="trial-plan" [checked]="trialPlan()?.code === option.code"
+                    (change)="preferredTrialCapacity.set(option.entitlements?.PORTFOLIO_SIZE?.limit ?? null)" />
+                  <span class="trial-plan-card__name">{{ option.name }}</span>
+                  <span class="trial-plan-card__capacity">{{ option.entitlements?.PORTFOLIO_SIZE?.limit == null ? 'Unlimited trademarks' : 'Up to ' + (option.entitlements?.PORTFOLIO_SIZE?.limit | number) + ' trademarks' }}</span>
+                  <span class="trial-plan-card__price">{{ rupees(option.monthlyEquivalentPaise) }} <small>/ month</small></span>
+                  <span class="trial-plan-card__billing">{{ option.billingInterval === 'ANNUAL' ? 'Billed annually' : 'Billed monthly' }}</span>
+                </label>
+              </div>
+            </fieldset>
+            <section *ngIf="trialPlan() as plan" class="trial" aria-labelledby="trial-plan-title">
               <div class="trial-plan-head">
                 <div>
-                  <div class="trial-plan-name"><strong id="trial-plan-title">{{ trialPlan()?.name || 'Pro Practice' }}</strong><span>14-Day Pro Trial Active · ₹0 Due Today</span></div>
-                  <p>Full-featured docketing and radar tools for Indian IP attorneys, LPOs, and trademark law firms.</p>
+                  <div class="trial-plan-name"><strong id="trial-plan-title">{{ plan.name }}</strong><span>14-day trial</span></div>
+                  <p>Trademark monitoring, deadline reminders and client reports.</p>
                 </div>
                 <div class="trial-price" aria-live="polite">
-                  <div><s>{{ trialPlanPriceLabel() }}</s><strong>₹0</strong></div>
+                  <div><strong>{{ trialPlanPriceLabel() }}</strong></div>
                   <small>{{ trialPlanBillingDetail() }}</small>
                 </div>
               </div>
-              <div class="trial-notice"><span class="material-symbols-outlined" aria-hidden="true">verified_user</span><p><strong>No charges today.</strong> You can switch plans, cancel, or downgrade at any time during your 14-day trial.</p></div>
+              <div class="trial-notice"><span class="material-symbols-outlined" aria-hidden="true">verified_user</span><p>Razorpay will ask you for a ₹5 autopay authorisation. The subscription price is charged after the trial unless you cancel first.</p></div>
               <div class="trial-features">
-                <h3>Included in your 14-day Pro access</h3>
+                <h3>Included in your trial</h3>
                 <ul>
-                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Unlimited CGPDTM trademark sync</strong></li>
-                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Weekly TM Journal (TMJ) radar</strong></li>
-                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Section 11 pre-grant sentinel</strong></li>
+                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>{{ plan.entitlements?.PORTFOLIO_SIZE?.limit == null ? 'Unlimited trademarks' : 'Up to ' + (plan.entitlements?.PORTFOLIO_SIZE?.limit | number) + ' trademarks' }}</strong></li>
+                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Weekly Trade Marks Journal alerts</strong></li>
+                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Similar new-filing alerts</strong></li>
                   <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Competitor and agent monitor</strong></li>
                   <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Daily hearing cause lists</strong></li>
-                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>8M+ Indian registry search</strong></li>
-                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Multi-seat collaboration</strong></li>
-                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>1-click export bundles</strong></li>
+                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Indian trademark search</strong></li>
+                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Branded search reports</strong></li>
+                  <li><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><strong>Portfolio exports</strong></li>
                 </ul>
               </div>
             </section>
             <p class="trial-checkout-error" *ngIf="trialCheckoutError()" role="alert">{{ trialCheckoutError() }}</p>
             <style>
+              .trial-plan-picker{border:0;margin:20px 0 0;padding:0;min-width:0}.trial-plan-picker legend{color:#17162d;font:700 14px/20px 'Plus Jakarta Sans',sans-serif;margin-bottom:10px}.trial-plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.trial-plan-card{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding:15px;border:1px solid #e2e7ff;border-radius:12px;background:#fff;color:#17162d;cursor:pointer}.trial-plan-card--selected{border:2px solid #3525cd;padding:14px;box-shadow:0 7px 18px rgba(53,37,205,.11)}.trial-plan-card:focus-within{outline:3px solid #aaa5ff;outline-offset:2px}.trial-plan-card input{position:absolute;opacity:0;inline-size:1px;block-size:1px}.trial-plan-card__name{font:720 15px/20px 'Plus Jakarta Sans',sans-serif}.trial-plan-card--selected .trial-plan-card__name{color:#3525cd}.trial-plan-card__capacity,.trial-plan-card__billing{color:#57566a;font:500 11px/16px 'Plus Jakarta Sans',sans-serif}.trial-plan-card__price{margin-top:5px;font:780 19px/24px 'Plus Jakarta Sans',sans-serif}.trial-plan-card__price small{color:#57566a;font:500 11px/16px 'Plus Jakarta Sans',sans-serif}@media(max-width:700px){.trial-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:380px){.trial-plan-grid{grid-template-columns:1fr}}
               .trial-step .trial-plan-head{align-items:flex-start;display:flex;gap:24px;justify-content:space-between}.trial-step .trial-plan-name{align-items:center;display:flex;flex-wrap:wrap;gap:8px}.trial-step .trial-plan-name>strong{font:800 19px/26px 'Plus Jakarta Sans',sans-serif}.trial-step .trial-plan-name>span{background:#3525cd;border-radius:999px;color:#fff;font:700 10px/15px 'Plus Jakarta Sans',sans-serif;padding:4px 8px}.trial-step .trial-plan-head p{color:#57566a;font:400 12px/18px 'Plus Jakarta Sans',sans-serif;margin:5px 0 0;max-width:450px}.trial-step .trial-price{flex:0 0 auto;text-align:right}.trial-step .trial-price>div{align-items:baseline;display:flex;gap:8px;justify-content:flex-end}.trial-step .trial-price s{color:#777587;font:600 12px/18px 'Plus Jakarta Sans',sans-serif}.trial-step .trial-price strong{color:#3525cd;font:800 32px/36px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.03em}.trial-step .trial-price small{color:#57566a;display:block;font:600 10px/15px 'Plus Jakarta Sans',sans-serif;max-width:230px}.trial-step .trial-notice{align-items:flex-start;background:#fff;border-radius:10px;display:flex;gap:9px;margin:20px 0;padding:11px 13px}.trial-step .trial-notice .material-symbols-outlined,.trial-step .trial-features .material-symbols-outlined{color:#006c4a;font-size:19px;flex:0 0 auto;margin:0}.trial-step .trial-notice p{color:#464555;font:400 12px/18px 'Plus Jakarta Sans',sans-serif;margin:0}.trial-step .trial-notice p strong{color:#006c4a;font:700 12px/18px 'Plus Jakarta Sans',sans-serif}.trial-step .trial-features h3{color:#777587;font:700 10px/15px 'Plus Jakarta Sans',sans-serif;letter-spacing:.07em;margin:0 0 11px;text-transform:uppercase}.trial-step .trial-features ul{display:grid;gap:10px 24px;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;margin:0;padding:0}.trial-step .trial-features li{align-items:flex-start;color:#131b2e;display:flex;font:600 12px/17px 'Plus Jakarta Sans',sans-serif;gap:7px}.trial-step .trial-features li strong{font:600 12px/17px 'Plus Jakarta Sans',sans-serif}@media(max-width:700px){.trial-step .trial-plan-head{flex-direction:column}.trial-step .trial-price{text-align:left}.trial-step .trial-price>div{justify-content:flex-start}.trial-step .trial-features ul{grid-template-columns:1fr}}
             </style>
-            <footer><button type="button" class="text" (click)="stage.set('portfolio')">Back to step 2</button><button type="button" class="primary" (click)="startProTrial()" [disabled]="submitting() || trialPlanLoading() || !trialPlan()">{{ submitting() ? 'Opening secure autopay…' : trialPlanLoading() ? 'Loading plan…' : 'Start 14-day free Pro trial' }} <span class="material-symbols-outlined">arrow_forward</span></button></footer>
+            <footer><button type="button" class="text" (click)="stage.set('portfolio')">Back to step 2</button><button type="button" class="primary" (click)="startProTrial()" [disabled]="submitting() || trialPlanLoading() || !trialPlan()">{{ submitting() ? 'Opening secure autopay…' : trialPlanLoading() ? 'Loading plan…' : 'Start 14-day trial' }} <span class="material-symbols-outlined">arrow_forward</span></button></footer>
           </div>
         </ng-container>
       </section>
@@ -151,10 +164,18 @@ export class AgentOnboardingModalComponent implements OnChanges, OnDestroy {
   @ViewChild('googleButton') private googleButton?: ElementRef<HTMLElement>;
 
   readonly agentData = inject(AgentDataService); private readonly billing = inject(BillingService); private readonly scripts = inject(ScriptLoaderService); private readonly winRef = inject(WindowRefService); private readonly dataService = inject(DataService); private readonly storage = inject(LocalStorageService); private readonly loading = inject(LoadingService); private readonly auth = inject(AuthService); readonly googleSignIn = inject(GoogleSignInService); private readonly recaptcha = inject(ReCaptchaV3Service); private readonly toastr = inject(ToastrService); private readonly router = inject(Router);
-  readonly stage = signal<'account' | 'portfolio' | 'trial'>('account'); readonly mode = signal<'sign-up' | 'sign-in'>('sign-up'); readonly portfolioMethod = signal<'registry' | 'upload'>('registry'); readonly trialBilling = signal<'annual' | 'monthly'>('annual'); readonly submitting = signal(false); readonly error = signal('');
+  readonly stage = signal<'account' | 'portfolio' | 'trial'>('account'); readonly mode = signal<'sign-up' | 'sign-in'>('sign-up'); readonly portfolioMethod = signal<'registry' | 'upload'>('registry'); readonly trialBilling = signal<'annual' | 'monthly'>('monthly'); readonly submitting = signal(false); readonly error = signal('');
   readonly registrySuggestions = signal<AgentHomeDirectoryEntry[]>([]); readonly registrySelections = signal<AgentHomeDirectoryEntry[]>([]); readonly registrySearching = signal(false); readonly registrySearchError = signal('');
   readonly trialPlans = signal<SubscriptionPlan[]>([]); readonly trialPlanLoading = signal(false); readonly trialCheckoutError = signal('');
-  readonly trialPlan = computed(() => this.trialPlans().find(plan => plan.billingInterval === (this.trialBilling() === 'annual' ? 'ANNUAL' : 'MONTHLY')) ?? null);
+  readonly trialPortfolioCount = computed(() => this.billing.state()?.portfolioMarkCount ?? this.registrySelectedTrademarkCount());
+  readonly preferredTrialCapacity = signal<number | null | undefined>(undefined);
+  readonly availableTrialPlans = computed(() => plansForPortfolio(
+    this.trialPlans(), this.trialPortfolioCount(), this.trialBilling() === 'annual' ? 'ANNUAL' : 'MONTHLY',
+  ));
+  readonly trialPlan = computed(() => {
+    const plans = this.availableTrialPlans();
+    return plans.find(plan => plan.entitlements?.PORTFOLIO_SIZE?.limit === this.preferredTrialCapacity()) ?? plans[0] ?? null;
+  });
   private readonly registrySearch$ = new Subject<string>(); private readonly destroyed$ = new Subject<void>();
   formData: AgentRegistration = this.emptyForm(); signInData = new Login(); passwordVisible = false; signInPasswordVisible = false;
 
@@ -182,15 +203,15 @@ export class AgentOnboardingModalComponent implements OnChanges, OnDestroy {
   }
   showSignIn(): void { this.mode.set('sign-in'); this.error.set(''); setTimeout(() => this.renderGoogleButton()); }
   showSignUp(): void { this.mode.set('sign-up'); this.error.set(''); setTimeout(() => this.renderGoogleButton()); }
-  submitRegistration(): void { this.error.set(''); if (!this.formData.firstName.trim() || !this.formData.email || !this.formData.password) return this.error.set('Complete your name, email, and password to continue.'); if (this.formData.password.length < 6) return this.error.set('Your password must be at least 6 characters.'); this.formData.firstName = this.formData.firstName.trim(); this.submitting.set(true); this.loading.show(); this.recaptcha.execute('agent_register').subscribe({next: token => { this.formData.captchaResponse = token; this.agentData.registerAgent(this.formData).pipe(finalize(() => this.loading.hide())).subscribe({next: () => this.loginAndStartPortfolioSetup(), error: err => this.fail(err?.error?.detail || 'Registration failed. Please try again.')}); }, error: () => this.fail('CAPTCHA verification failed. Please try again.')}); }
+  submitRegistration(): void { this.error.set(''); if (!this.formData.firstName.trim() || !this.formData.email || !this.formData.password) return this.error.set('Complete your name, email, and password to continue.'); if (!isValidAgentPhoneNumber(this.formData.phoneNumber)) return this.error.set('Enter a valid phone number with 7 to 15 digits, using at most 20 characters.'); if (this.formData.password.length < 6) return this.error.set('Your password must be at least 6 characters.'); this.formData.firstName = this.formData.firstName.trim(); this.formData.phoneNumber = this.formData.phoneNumber?.trim() || undefined; this.submitting.set(true); this.loading.show(); this.recaptcha.execute('agent_register').subscribe({next: token => { this.formData.captchaResponse = token; this.agentData.registerAgent(this.formData).pipe(finalize(() => this.loading.hide())).subscribe({next: () => this.loginAndStartPortfolioSetup(), error: err => this.fail(err?.error?.detail || 'Registration failed. Please try again.')}); }, error: () => this.fail('CAPTCHA verification failed. Please try again.')}); }
   submitSignIn(): void { this.error.set(''); this.signInData.username = this.signInData.username?.trim(); if (!this.signInData.username || !this.signInData.password) return this.error.set('Enter your email and password to sign in.'); this.submitting.set(true); this.loading.show(); this.dataService.login(this.signInData.forRequest()).subscribe({next: response => this.completeSignIn(response), error: err => this.fail(err?.error?.detail?.includes('Bad Credentials') ? 'Incorrect email or password.' : err?.error?.detail || 'Could not sign you in. Please try again.')}); }
   /** Advances only from the footer. Selecting an import method must never skip Step 2. */
   continuePortfolioSetup(): void {
     // A spreadsheet or a deferred portfolio has no verified mark count yet, so it always moves to
     // plan selection. The eventual import can determine eligibility from the actual saved marks.
-    if (this.portfolioMethod() === 'upload') return this.showTrial();
+    if (this.portfolioMethod() === 'upload') return this.advanceAfterRegistrySync();
     const claims = this.registryClaimNames();
-    if (!claims.length) return this.showTrial();
+    if (!claims.length) return this.advanceAfterRegistrySync();
 
     this.submitting.set(true);
     forkJoin(claims.map(agentName => this.agentData.claimTrademarks({agentName, claimAllUnderName: true}))).subscribe({
@@ -208,7 +229,6 @@ export class AgentOnboardingModalComponent implements OnChanges, OnDestroy {
   selectPortfolioMethod(method: 'registry' | 'upload'): void { this.portfolioMethod.set(method); }
   toggleRegistryAgent(entry: AgentHomeDirectoryEntry): void { const selections = this.registrySelections(); this.registrySelections.set(this.isRegistryAgentSelected(entry) ? selections.filter(selected => selected.agentName !== entry.agentName) : [...selections, entry]); this.portfolioMethod.set('registry'); }
   confirmRegistrySelection(): void { this.registrySuggestions.set([]); this.registrySearchError.set(''); }
-  /** A portfolio that has not been connected yet contains zero marks, so it retains free full access. */
   skipPortfolioSetup(): void { this.go(['/agent-portal/dashboard']); }
   startProTrial(): void {
     const plan = this.trialPlan();
@@ -218,7 +238,13 @@ export class AgentOnboardingModalComponent implements OnChanges, OnDestroy {
       this.billing.startSubscription(plan.code).subscribe({ next: session => this.openRazorpay(session), error: err => this.failTrialCheckout(this.messageOf(err, 'Could not start secure checkout. Please try again.')) });
     }).catch(() => this.failTrialCheckout('The payment window could not load. Check that checkout.razorpay.com is not blocked, then try again.'));
   }
-  trialAnnualSavingPercent(): number { const monthly = this.trialPlans().find(plan => plan.billingInterval === 'MONTHLY'); const annual = this.trialPlans().find(plan => plan.billingInterval === 'ANNUAL'); if (!monthly || !annual || monthly.amountPaise <= 0) return 0; return Math.round((1 - annual.amountPaise / (monthly.amountPaise * 12)) * 100); }
+  trialAnnualSavingPercent(): number {
+    const limit = this.trialPlan()?.entitlements?.PORTFOLIO_SIZE?.limit;
+    if (!this.trialPlan()) return 0;
+    const monthly = this.trialPlans().find(plan => plan.billingInterval === 'MONTHLY' && plan.entitlements?.PORTFOLIO_SIZE?.limit === limit);
+    const annual = this.trialPlans().find(plan => plan.billingInterval === 'ANNUAL' && plan.entitlements?.PORTFOLIO_SIZE?.limit === limit);
+    return monthly && annual && monthly.amountPaise > 0 ? Math.max(0, Math.round((1 - annual.amountPaise / (monthly.amountPaise * 12)) * 100)) : 0;
+  }
   trialPlanPriceLabel(): string { const plan = this.trialPlan(); if (!plan) return this.trialPlanLoading() ? 'Loading…' : 'Plan unavailable'; return `${this.rupees(plan.amountPaise)}${plan.billingInterval === 'ANNUAL' ? '/year' : '/month'}`; }
   trialPlanBillingDetail(): string { const plan = this.trialPlan(); if (!plan) return 'Your exact billing amount will appear here.'; return plan.billingInterval === 'ANNUAL' ? `Billed annually after 14 days at ${this.rupees(plan.amountPaise)} (${this.rupees(plan.monthlyEquivalentPaise)}/mo)` : `14 days free, then ${this.rupees(plan.amountPaise)}/month billed monthly`; }
   private loginAndStartPortfolioSetup(): void { const login = new Login(); login.username = this.formData.email; login.password = this.formData.password; this.dataService.login(login.forRequest()).subscribe({next: response => { const token = response.body?.id_token; if (!token) return this.fail('Your account was created, but sign-in could not be completed. Please sign in to continue.'); this.storeToken(token); this.submitting.set(false); this.stage.set('portfolio'); }, error: () => this.fail('Your account was created, but sign-in failed. Please sign in to continue.')}); }
@@ -232,25 +258,27 @@ export class AgentOnboardingModalComponent implements OnChanges, OnDestroy {
   /** The API owns eligibility. It counts the claims that just committed before choosing a route. */
   private advanceAfterRegistrySync(): void {
     this.billing.loadState().pipe(finalize(() => this.submitting.set(false))).subscribe({
-      next: state => state.freeUnlimitedAccess ? this.go(['/agent-portal/dashboard']) : this.showTrial(),
-      // When the state check is unavailable, retain the paid-plan route rather than granting a
-      // client-side bypass. The user can still complete onboarding normally.
-      error: () => this.showTrial(),
+      next: state => {
+        if (state.freeUnlimitedAccess || state.entitled) return this.go(['/agent-portal/dashboard']);
+        if (!state.proTrialEligible) return this.go(['/agent-portal/billing']);
+        this.showTrial();
+      },
+      error: () => {
+        this.toastr.error('Could not check your billing status. Please try again from Billing.');
+        this.go(['/agent-portal/billing']);
+      },
     });
   }
   showTrial(): void { this.stage.set('trial'); this.trialCheckoutError.set(''); this.loadTrialPlans(); if (typeof document !== 'undefined') void this.scripts.load('https://checkout.razorpay.com/v1/checkout.js').catch(() => undefined); }
   private loadTrialPlans(): void { if (this.trialPlans().length || this.trialPlanLoading()) return; this.trialPlanLoading.set(true); this.billing.getPlans().pipe(finalize(() => this.trialPlanLoading.set(false))).subscribe({ next: plans => { this.trialPlans.set(plans); if (!plans.some(plan => plan.billingInterval === 'MONTHLY') || !plans.some(plan => plan.billingInterval === 'ANNUAL')) this.trialCheckoutError.set('Plans are not available right now. Please try again later.'); }, error: () => this.trialCheckoutError.set('Could not load the current plan prices. Please try again.') }); }
   private openRazorpay(session: { razorpaySubscriptionId: string; razorpayKeyId: string; planName: string; prefill: { name: string | null; email: string | null; contact: string | null } | null }): void { const Razorpay = this.winRef.nativeWindow?.Razorpay; if (!Razorpay) return this.failTrialCheckout('The payment window could not load. Please try again.'); const checkout = new Razorpay({ key: session.razorpayKeyId, subscription_id: session.razorpaySubscriptionId, name: 'Trademarx', description: session.planName, image: '/assets/images/trademarx.svg', prefill: { name: session.prefill?.name ?? '', email: session.prefill?.email ?? '', contact: session.prefill?.contact ?? '' }, theme: { color: '#3525cd' }, handler: (result: { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string }) => this.confirmTrialCheckout(result), modal: { ondismiss: () => { this.submitting.set(false); } } }); checkout.on('payment.failed', (response: any) => this.failTrialCheckout(response?.error?.description || "That payment didn't go through. You haven't been charged.")); checkout.open(); }
-  private confirmTrialCheckout(result: { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string }): void { this.billing.verify(result).subscribe({ next: () => { this.toastr.success('Autopay is authorised. Your 14-day Pro trial is ready.'); this.go(['/agent-portal/dashboard']); }, error: () => this.failTrialCheckout("Razorpay received your approval, but we're still confirming it. Check the dashboard in a moment; you do not need to pay again.") }); }
+  private confirmTrialCheckout(result: { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string }): void { this.billing.verify(result).subscribe({ next: () => { this.toastr.success('Autopay is authorised. Your 14-day trial is ready.'); this.go(['/agent-portal/dashboard']); }, error: () => this.failTrialCheckout("Razorpay received your approval, but we're still confirming it. Check the dashboard in a moment; you do not need to pay again.") }); }
   private failTrialCheckout(message: string): void { this.submitting.set(false); this.trialCheckoutError.set(message); }
-  private rupees(paise: number): string { const rupees = paise / 100; return '₹' + rupees.toLocaleString('en-IN', { minimumFractionDigits: rupees % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }); }
+  rupees(paise: number): string { const rupees = paise / 100; return '₹' + rupees.toLocaleString('en-IN', { minimumFractionDigits: rupees % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }); }
   private messageOf(err: any, fallback: string): string { const detail = err?.error?.detail; return typeof detail === 'string' && detail.trim() ? detail : fallback; }
   registryClaimCount(): number { return this.registryClaimNames().length; }
   registrySelectedTrademarkCount(): number { const selected = this.registrySelections(); return selected.length ? selected.reduce((total, entry) => total + entry.markCount, 0) : this.preview?.totalMarks ?? 0; }
-  /** Step 2 can promise free access only after a verified registry selection below 100 marks. */
-  hasFreePortfolioAccess(): boolean { return this.portfolioMethod() === 'registry' && this.registryClaimNames().length > 0 && this.registrySelectedTrademarkCount() < 100; }
-  canSkipPlanSelection(): boolean { return this.hasFreePortfolioAccess(); }
   private registryClaimNames(): string[] { return [...new Set([...this.selectedAgentNames, ...this.registrySelections().map(entry => entry.agentName), ...(this.preview ? [this.preview.agentName] : [])])]; }
-  private reset(mode: 'sign-up' | 'sign-in' = 'sign-up'): void { this.stage.set('account'); this.mode.set(mode); this.portfolioMethod.set('registry'); this.trialBilling.set('annual'); this.submitting.set(false); this.error.set(''); this.trialPlans.set([]); this.trialPlanLoading.set(false); this.trialCheckoutError.set(''); this.registryQuery = ''; this.registrySuggestions.set([]); this.registrySelections.set([]); this.registrySearching.set(false); this.registrySearchError.set(''); this.formData = this.emptyForm(); this.signInData = new Login(); this.passwordVisible = false; this.signInPasswordVisible = false; }
+  private reset(mode: 'sign-up' | 'sign-in' = 'sign-up'): void { this.stage.set('account'); this.mode.set(mode); this.portfolioMethod.set('registry'); this.trialBilling.set('monthly'); this.preferredTrialCapacity.set(undefined); this.submitting.set(false); this.error.set(''); this.trialPlans.set([]); this.trialPlanLoading.set(false); this.trialCheckoutError.set(''); this.registryQuery = ''; this.registrySuggestions.set([]); this.registrySelections.set([]); this.registrySearching.set(false); this.registrySearchError.set(''); this.formData = this.emptyForm(); this.signInData = new Login(); this.passwordVisible = false; this.signInPasswordVisible = false; }
   private emptyForm(): AgentRegistration { return {firstName: '', lastName: '', email: '', password: '', captchaResponse: ''}; }
 }

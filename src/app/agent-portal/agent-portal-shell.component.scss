@@ -528,3 +528,6 @@ $content-bg: var(--ap-paper);
     transition: none;
   }
 }
+ .support-banner { align-items: center; background: #fff4d6; border-radius: 8px; color: #493400; display: flex; flex-wrap: wrap; font-size: 13px; font-weight: 600; gap: 8px; margin-right: auto; padding: 8px 12px; }
+ .support-banner button { background: transparent; border: 0; color: #493400; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+ .support-banner button:focus-visible { outline: 2px solid #493400; outline-offset: 2px; }

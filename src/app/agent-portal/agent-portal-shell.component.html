@@ -125,6 +125,9 @@
       a global search a home when that lands.
     -->
     <header class="topbar">
+      @if (supportAgent) {
+        <div class="support-banner" role="status"><span>Viewing {{ supportAgent }} · Read-only support session</span><button type="button" (click)="exitSupport()">Return to admin</button></div>
+      }
       <button type="button" class="mobile-nav-toggle" (click)="toggleMobileNav()"
               [attr.aria-label]="mobileNavOpen() ? 'Close navigation' : 'Open navigation'"
               [attr.aria-expanded]="mobileNavOpen()">

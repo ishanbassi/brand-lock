@@ -8,6 +8,7 @@ import {
   SubscribeResponse,
   SubscriptionPlan,
   describeFeature,
+  plansForPortfolio,
 } from '../../../models/billing.model';
 import { AuthService } from '../../../models/auth.services';
 import { BillingService } from '../../shared/services/billing.service';
@@ -41,18 +42,19 @@ export class AgentProTrialOfferComponent implements OnInit {
 
   readonly visible = signal(false);
   readonly plans = signal<SubscriptionPlan[]>([]);
-  readonly interval = signal<BillingInterval>('ANNUAL');
+  readonly interval = signal<BillingInterval>('MONTHLY');
   readonly busy = signal(false);
   readonly error = signal('');
 
-  readonly monthly = computed(() => this.plans().find(plan => plan.billingInterval === 'MONTHLY') ?? null);
-  readonly annual = computed(() => this.plans().find(plan => plan.billingInterval === 'ANNUAL') ?? null);
+  readonly markCount = computed(() => this.billing.state()?.portfolioMarkCount ?? 0);
+  readonly monthly = computed(() => plansForPortfolio(this.plans(), this.markCount(), 'MONTHLY')[0] ?? null);
+  readonly annual = computed(() => plansForPortfolio(this.plans(), this.markCount(), 'ANNUAL')[0] ?? null);
   readonly selectedPlan = computed(() => (this.interval() === 'ANNUAL' ? this.annual() : this.monthly()) ?? this.annual() ?? this.monthly());
   readonly annualSavingPct = computed(() => {
     const monthly = this.monthly();
     const annual = this.annual();
     if (!monthly || !annual || monthly.amountPaise <= 0) return 0;
-    return Math.round((1 - annual.amountPaise / (monthly.amountPaise * 12)) * 100);
+    return Math.max(0, Math.round((1 - annual.amountPaise / (monthly.amountPaise * 12)) * 100));
   });
   readonly features = computed(() => {
     const entitlements = this.selectedPlan()?.entitlements;
@@ -148,9 +150,7 @@ export class AgentProTrialOfferComponent implements OnInit {
   }
 
   private isEligible(state: BillingState): boolean {
-    // The count repeats the product rule as a defensive presentation check. The server flag is
-    // decisive because only it has the durable record of earlier trial use.
-    return state.proTrialEligible === true && state.portfolioMarkCount > state.freeUnlimitedPortfolioThreshold;
+    return state.proTrialEligible === true;
   }
 
   private loadPlans(): void {

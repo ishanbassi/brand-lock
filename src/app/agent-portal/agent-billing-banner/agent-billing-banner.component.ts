@@ -83,7 +83,7 @@ export class AgentBillingBannerComponent {
     if (!s.entitled && s.effectivePlanCode === 'FREE') {
       return {
         tone: 'warn',
-        message: "You're on the free plan. Everything you added is still here.",
+        message: "Your workspace has limited access. Everything you added is still here.",
         action: 'See plans',
       };
     }

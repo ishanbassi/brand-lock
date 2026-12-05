@@ -12,6 +12,7 @@ import {
   FeatureKey,
   SubscribeResponse,
   SubscriptionPayment,
+  SubscriptionChangeQuote,
   SubscriptionPlan,
   SubscriptionStatus,
   describeFeature,
@@ -20,6 +21,7 @@ import { BillingService } from '../../shared/services/billing.service';
 import { ScriptLoaderService } from '../../shared/services/script-loader.service';
 import { WindowRefService } from '../../shared/services/window-ref.service';
 import { IconComponent, IconName } from '../ui/icon.component';
+import { AgentPricingPlansComponent } from '../ui/agent-pricing-plans.component';
 
 /** Features with a count worth showing as a meter, in display order. */
 const METERED: FeatureKey[] = ['PORTFOLIO_SIZE', 'COMPETITOR_WATCHES', 'SEARCH_REPORTS_PER_MONTH', 'DOCUMENT_STORAGE_MB'];
@@ -67,7 +69,7 @@ interface IncludedFeature {
 @Component({
   selector: 'app-agent-billing',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [CommonModule, IconComponent, AgentPricingPlansComponent],
   templateUrl: './agent-billing.component.html',
   styleUrl: './agent-billing.component.scss',
 })
@@ -84,36 +86,20 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly notice = signal('');
 
-  /** Annual first: it is the better deal, and the page is honest about why. */
-  readonly interval = signal<BillingInterval>('ANNUAL');
+  readonly interval = signal<BillingInterval>('MONTHLY');
 
   /** Set from starting checkout until it resolves, so the button cannot open two. */
   readonly busy = signal(false);
   readonly confirmingCancel = signal(false);
   readonly confirmingChange = signal<SubscriptionPlan | null>(null);
+  readonly changeQuote = signal<SubscriptionChangeQuote | null>(null);
+  readonly requiredMarks = signal(0);
+  readonly awaitingPlanCode = signal<string | null>(null);
 
   /** What sent the agent here, if an upgrade prompt did. */
   readonly blockedFeature = signal<FeatureKey | null>(null);
 
   private activationPoll?: Subscription;
-
-  readonly monthly = computed(() => this.plans().find(p => p.billingInterval === 'MONTHLY') ?? null);
-  readonly annual = computed(() => this.plans().find(p => p.billingInterval === 'ANNUAL') ?? null);
-  readonly selected = computed(() => (this.interval() === 'ANNUAL' ? this.annual() : this.monthly()) ?? this.monthly() ?? this.annual());
-
-  /** The annual discount, worked out from the two real prices rather than written into the page. */
-  readonly annualSavingPct = computed(() => {
-    const m = this.monthly();
-    const a = this.annual();
-    if (!m || !a || m.amountPaise <= 0) return 0;
-    return Math.round((1 - a.amountPaise / (m.amountPaise * 12)) * 100);
-  });
-
-  readonly selectedFeatures = computed(() => {
-    const entitlements = this.selected()?.entitlements;
-    if (!entitlements) return [];
-    return FEATURE_ORDER.map(key => describeFeature(key, entitlements[key])).filter((line): line is string => !!line);
-  });
 
   readonly hasLiveMandate = computed(() => {
     const status = this.state()?.status;
@@ -148,6 +134,8 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.blockedFeature.set((this.route.snapshot.queryParamMap.get('feature') as FeatureKey | null) ?? null);
+    this.requiredMarks.set(Number(this.route.snapshot.queryParamMap.get('requiredMarks')) || 0);
+    if (this.route.snapshot.queryParamMap.get('interval') === 'annual') this.interval.set('ANNUAL');
     if (this.route.snapshot.queryParamMap.get('interval') === 'monthly') {
       this.interval.set('MONTHLY');
     }
@@ -159,7 +147,12 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     }
 
     this.billing.loadState().subscribe({
-      next: () => this.loading.set(false),
+      next: state => {
+        if (!this.route.snapshot.queryParamMap.has('interval') && state.entitled && state.subscribedPlanCode?.endsWith('_ANNUAL')) {
+          this.interval.set('ANNUAL');
+        }
+        this.loading.set(false);
+      },
       error: () => {
         this.error.set('Could not load your plan. Reload the page to try again.');
         this.loading.set(false);
@@ -180,8 +173,13 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
 
   choose(plan: SubscriptionPlan | null): void {
     if (!plan || this.busy()) return;
+    const state = this.state();
+    if (state && !this.planCoversPortfolio(plan, state)) {
+      this.error.set('Choose a plan that covers your entire portfolio.');
+      return;
+    }
     if (this.hasLiveMandate()) {
-      this.confirmingChange.set(plan);
+      this.reviewPlanChange(plan);
       return;
     }
     if (!this.winRef.nativeWindow?.Razorpay) {
@@ -202,9 +200,32 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** A live mandate is replaced at period end, never immediately and never with a second charge today. */
+  reviewPlanChange(plan: SubscriptionPlan): void {
+    this.error.set('');
+    this.changeQuote.set(null);
+    this.confirmingChange.set(plan);
+    if (!this.state()?.portfolioUpgradeEnabled) return;
+    this.billing.quoteChange(plan.code).subscribe({
+      next: quote => {
+        if (this.confirmingChange()?.code === plan.code) this.changeQuote.set(quote);
+      },
+      error: err => {
+        if (this.confirmingChange()?.code !== plan.code) return;
+        this.confirmingChange.set(null);
+        this.error.set(this.messageOf(err, 'Could not calculate the upgrade price. Please try again.'));
+      },
+    });
+  }
+
+  resumePlanChange(code: string): void {
+    const plan = this.plans().find(candidate => candidate.code === code);
+    if (plan) this.reviewPlanChange(plan);
+  }
+
   startPlanChange(plan: SubscriptionPlan): void {
     if (this.busy()) return;
+    const quote = this.changeQuote();
+    if (this.state()?.portfolioUpgradeEnabled && quote?.planCode !== plan.code) return;
     this.confirmingChange.set(null);
     if (!this.winRef.nativeWindow?.Razorpay) {
       this.error.set('The payment window could not load. Check that nothing is blocking checkout.razorpay.com, then reload the page.');
@@ -213,9 +234,13 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     this.error.set('');
     this.notice.set('');
     this.busy.set(true);
-    this.billing.changeSubscription(plan.code).subscribe({
+    this.billing.changeSubscription(plan.code, quote?.upfrontAmountPaise).subscribe({
       next: result => {
         this.notice.set(`Authorise the new mandate now. ${result.checkout.planName} starts on ${this.date(result.effectiveAt)}; you will not be charged today.`);
+        this.awaitingPlanCode.set(plan.code);
+        if (result.upfrontAmountPaise > 0) {
+          this.notice.set('Complete the one-time payment and approve AutoPay for your next renewal.');
+        }
         this.openCheckout(result.checkout);
       },
       error: err => {
@@ -244,7 +269,9 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
       modal: {
         ondismiss: () => {
           this.busy.set(false);
-          this.notice.set("Checkout closed. You haven't been charged.");
+          this.awaitingPlanCode.set(null);
+          this.notice.set('Checkout closed. Check your plan status before trying again.');
+          this.billing.refreshState();
         },
       },
     });
@@ -260,7 +287,10 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     this.notice.set('Payment received. Confirming with Razorpay…');
     this.billing.verify(result).subscribe({
       next: state => {
-        if (state.status === 'SCHEDULED') {
+        if (this.awaitingPlanCode()) {
+          if (this.completedChange(state)) this.activated();
+          else this.awaitActivation();
+        } else if (state.status === 'SCHEDULED') {
           this.mandateScheduled(state);
         } else if (this.isLive(state)) {
           this.activated();
@@ -280,10 +310,10 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     this.activationPoll = timer(3000, 4000).subscribe(tick => {
       this.billing.loadState().subscribe({
         next: state => {
-          if (state.status === 'SCHEDULED') {
-            this.mandateScheduled(state);
-          } else if (this.isLive(state)) {
+          if (this.awaitingPlanCode() ? this.completedChange(state) : this.isLive(state) && state.status !== 'SCHEDULED') {
             this.activated();
+          } else if (!this.awaitingPlanCode() && state.status === 'SCHEDULED') {
+            this.mandateScheduled(state);
           } else if (tick >= 9) {
             this.activationPoll?.unsubscribe();
             this.busy.set(false);
@@ -297,7 +327,14 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     });
   }
 
+  private completedChange(state: BillingState): boolean {
+    const planCode = this.awaitingPlanCode();
+    return state.subscribedPlanCode === planCode ||
+      (state.pendingChange?.planCode === planCode && state.pendingChange?.status === 'SCHEDULED');
+  }
+
   private activated(): void {
+    this.awaitingPlanCode.set(null);
     this.activationPoll?.unsubscribe();
     this.busy.set(false);
     this.blockedFeature.set(null);
@@ -382,11 +419,11 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
       case 'HALTED':
         return 'Your subscription stopped after repeated failed payments. Start a new one below to switch the paid features back on.';
       case 'CANCELLED':
-        return s.entitled ? `Cancelled. Your plan stays on until ${this.date(s.entitledUntil)}.` : "Cancelled. You're on the free plan now.";
+        return s.entitled ? `Cancelled. Your plan stays on until ${this.date(s.entitledUntil)}.` : 'Cancelled. Your workspace now has limited access.';
       default:
         break;
     }
-    return "You're on the free plan. Everything you added is still here, and the paid features switch back on as soon as you subscribe.";
+    return 'Your portfolio is still here. Choose a subscription to activate monitoring, deadlines and reports.';
   }
 
   planTitle(s: BillingState): string {
@@ -406,7 +443,7 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
       CANCELLED: 'Cancelled',
       EXPIRED: 'Ended',
     };
-    return status ? labels[status] : this.hasFreeUnlimitedAccess() ? 'Full access free' : 'Free plan';
+    return status ? labels[status] : this.hasFreeUnlimitedAccess() ? 'Existing free access' : 'Limited access';
   }
 
   statusTone(status: SubscriptionStatus | null): string {
@@ -416,28 +453,9 @@ export class AgentBillingComponent implements OnInit, OnDestroy {
     return 'neutral';
   }
 
-  /** Keep the reference layout data-led: the backend remains the source of every plan, price and entitlement. */
-  isCurrentPlan(plan: SubscriptionPlan, state: BillingState): boolean {
-    return plan.code === state.effectivePlanCode || plan.code === state.subscribedPlanCode;
-  }
-
-  isFreePlan(plan: SubscriptionPlan): boolean {
-    return plan.amountPaise === 0 || plan.billingInterval === 'NONE';
-  }
-
-  planIntervalLabel(plan: SubscriptionPlan): string {
-    if (this.isFreePlan(plan)) return 'Starter';
-    return plan.billingInterval === 'ANNUAL' ? 'Annual billing' : 'Monthly billing';
-  }
-
-  planFeatures(plan: SubscriptionPlan): string[] {
-    return FEATURE_ORDER.map(key => describeFeature(key, plan.entitlements?.[key])).filter((line): line is string => !!line).slice(0, 5);
-  }
-
-  planDescription(plan: SubscriptionPlan): string {
-    if (this.isFreePlan(plan)) return 'For individual practitioners getting started with essential portfolio tools.';
-    if (plan.billingInterval === 'ANNUAL') return 'Annual commitment with the best monthly value for established practices.';
-    return 'Flexible monthly billing for firms building a more automated trademark practice.';
+  planCoversPortfolio(plan: SubscriptionPlan, state: BillingState): boolean {
+    const portfolio = plan.entitlements?.PORTFOLIO_SIZE;
+    return !!portfolio && (portfolio.limit == null || Math.max(state.portfolioMarkCount, this.requiredMarks()) <= portfolio.limit);
   }
 
   entitlementIcon(key: FeatureKey): IconName {

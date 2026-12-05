@@ -16,9 +16,16 @@ export class LocalStorageService {
     return localStorage;
   }
 
+  private supportKey(key: string): string | null {
+    return this.isBrowser && sessionStorage.getItem('support-session') && ['token', 'user', 'userProfile'].includes(key)
+      ? `support-${key}` : null;
+  }
+
   set(key: string, value: any): boolean {
     try {
-      this.storage?.setItem(key, value);
+      const supportKey = this.supportKey(key);
+      if (supportKey) sessionStorage.setItem(supportKey, value);
+      else this.storage?.setItem(key, value);
       return true;
     } catch {
       return false;
@@ -26,12 +33,15 @@ export class LocalStorageService {
   }
 
   get(key: string): any {
-    return this.storage?.getItem(key) ?? null;
+    const supportKey = this.supportKey(key);
+    return (supportKey ? sessionStorage.getItem(supportKey) : this.storage?.getItem(key)) ?? null;
   }
 
   setObject(key: string, object: any): boolean {
     try {
-      this.storage?.setItem(key, JSON.stringify(object));
+      const supportKey = this.supportKey(key);
+      if (supportKey) sessionStorage.setItem(supportKey, JSON.stringify(object));
+      else this.storage?.setItem(key, JSON.stringify(object));
       return true;
     } catch {
       return false;
@@ -39,12 +49,15 @@ export class LocalStorageService {
   }
 
   getObject(key: string): any {
-    const result = this.storage?.getItem(key);
+    const supportKey = this.supportKey(key);
+    const result = supportKey ? sessionStorage.getItem(supportKey) : this.storage?.getItem(key);
     return result ? JSON.parse(result) : null;
   }
 
   remove(key: string): void {
-    this.storage?.removeItem(key);
+    const supportKey = this.supportKey(key);
+    if (supportKey) sessionStorage.removeItem(supportKey);
+    else this.storage?.removeItem(key);
   }
 
   storeAuthenticationToken(authenticationToken: string): void {
@@ -61,6 +74,11 @@ export class LocalStorageService {
 
   getAuthenticationToken(): string | null {
     if (!this.isBrowser) return null;
+
+    if (sessionStorage.getItem('support-session')) {
+      const token = sessionStorage.getItem('support-token');
+      return token ? JSON.parse(token) : null;
+    }
 
     const token =
       localStorage.getItem('token') ??

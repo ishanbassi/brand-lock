@@ -1,1 +1,10 @@
 // Styles for this screen live in src/styles/_admin.scss (.admin-page scope).
+.activity-overview { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 20px 0; align-items: baseline; }
+.activity-overview strong { font-size: 1.4rem; margin-right: 4px; }
+.activity-detail { margin: 24px 0; padding: 24px; background: #fff; border: 1px solid #dce1e9; border-radius: 12px; }
+.activity-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.activity-heading h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.activity-detail h3 { margin: 24px 0 10px; font-size: 1rem; }
+.activity-list { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
+.activity-list li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #e7eaf0; }
+.activity-list time { white-space: nowrap; font-variant-numeric: tabular-nums; }

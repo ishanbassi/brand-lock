@@ -112,6 +112,12 @@ export class TrademarkSearchByCompanyComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.setSeoTags();
 
+    // Search-result URLs are not company portfolio pages. Keep the search landing page indexable,
+    // but exclude arbitrary searches, including when only the query string changes in the router.
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      this.meta.updateTag({ name: 'robots', content: params.has('name') ? 'noindex, follow' : 'index, follow' });
+    });
+
     const queryName = this.route.snapshot.queryParamMap.get('name');
     if (queryName) {
       this.companyNameControl.setValue(queryName, { emitEvent: false });
@@ -141,6 +147,7 @@ export class TrademarkSearchByCompanyComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.seo.removeJsonLd('trademark-search-by-company');
+    this.meta.removeTag('name="robots"');
     this.destroy$.next();
     this.destroy$.complete();
   }

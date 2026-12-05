@@ -74,6 +74,7 @@ export interface BillingState {
    * above the free-access threshold and which has never used that trial.
    */
   proTrialEligible: boolean;
+  portfolioUpgradeEnabled?: boolean;
   entitlements: Partial<Record<FeatureKey, FeatureEntitlement>>;
 }
 
@@ -113,7 +114,15 @@ export interface SubscribeResponse {
 }
 
 /** Checkout response for a plan change; the target is never made effective before this date. */
+export interface SubscriptionChangeQuote {
+  planCode: string;
+  upfrontAmountPaise: number;
+  renewalAmountPaise: number;
+  renewalAt: string;
+}
+
 export interface SubscriptionChangeCheckout {
+  upfrontAmountPaise: number;
   checkout: SubscribeResponse;
   effectiveAt: string;
 }
@@ -214,4 +223,18 @@ export function describeFeature(key: FeatureKey, entitlement: FeatureEntitlement
     default:
       return null;
   }
+}
+
+/** Self-serve plans that cover the saved portfolio, ordered from smallest to largest. */
+export function plansForPortfolio(
+  plans: readonly SubscriptionPlan[],
+  markCount: number,
+  interval: BillingInterval,
+): SubscriptionPlan[] {
+  const capacity = (plan: SubscriptionPlan) => {
+    const portfolio = plan.entitlements?.PORTFOLIO_SIZE;
+    return portfolio ? (portfolio.limit ?? Infinity) : -1;
+  };
+  return plans.filter(plan => plan.billingInterval === interval && plan.amountPaise > 0 && capacity(plan) >= markCount)
+    .sort((a, b) => capacity(a) - capacity(b) || a.amountPaise - b.amountPaise);
 }

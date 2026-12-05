@@ -7,6 +7,22 @@
     </div>
   </div>
 
+  <div class="activity-overview" aria-label="Agent activity overview">
+    @if (activityTotals(); as totals) {
+      <span><strong>{{ totals.active7 }}</strong> active in the last 7 days</span>
+      <span><strong>{{ totals.active30 }}</strong> active in the last 30 days</span>
+    } @else if (!activityError()) { <span>Loading activity…</span> }
+    <span class="muted">Activity is recorded from the date tracking was enabled.</span>
+  </div>
+  @if (activityError()) { <div class="alert-error">{{ activityError() }}</div> }
+  @if (popularFeatures().length) {
+    <p class="activity-features"><strong>Most used in the last 30 days:</strong>
+      @for (feature of popularFeatures(); track feature.eventType; let last = $last) {
+        {{ eventLabel(feature.eventType) }} ({{ feature.agentCount }} agents){{ last ? '' : ' · ' }}
+      }
+    </p>
+  }
+
   <!-- STATUS FILTER -->
   <div class="filter-bar">
     <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
@@ -14,6 +30,12 @@
       @for (opt of statusOptions; track opt.value) {
         <option [value]="opt.value">{{ opt.label }}</option>
       }
+    </select>
+    <select class="filter-select" aria-label="Filter by activity" [(ngModel)]="activityFilter" (ngModelChange)="onFilterChange()">
+      <option value="">All activity</option>
+      <option value="active7">Active in last 7 days</option>
+      <option value="active30">Active in last 30 days</option>
+      <option value="unrecorded">No recorded activity</option>
     </select>
   </div>
 
@@ -31,6 +53,7 @@
           <th>Contact</th>
           <th>Code</th>
           <th>Registered</th>
+          <th>Last activity</th>
           <th>Signup source</th>
           <th>Status</th>
           <th>Actions</th>
@@ -39,10 +62,10 @@
       <tbody>
         @if (loading()) {
           @for (i of [1,2,3,4,5]; track i) {
-            <tr class="skeleton-row"><td colspan="8"><div class="skeleton-line"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="9"><div class="skeleton-line"></div></td></tr>
           }
         } @else if (agents().length === 0) {
-          <tr><td colspan="8" class="empty-cell">No agents in this view.</td></tr>
+          <tr><td colspan="9" class="empty-cell">No agents in this view.</td></tr>
         } @else {
           @for (agent of agents(); track agent.id) {
             <tr>
@@ -56,10 +79,13 @@
               </td>
               <td class="muted">{{ agent.agentCode || '—' }}</td>
               <td class="muted">{{ agent.createdDate | date:'dd MMM yyyy' }}</td>
+              <td><div class="stacked"><span>{{ activity()[agent.id]?.lastActive ? (activity()[agent.id].lastActive | date:'dd MMM yyyy, HH:mm') : 'No recorded activity' }}</span><span class="muted">{{ activity()[agent.id]?.activeDays30 || 0 }} active days / 30</span></div></td>
               <td><div class="stacked"><span>{{ agent.acquisition?.source || 'Unknown' }}</span><span class="muted" *ngIf="agent.acquisition?.landingPage">Landed: {{ agent.acquisition?.landingPage }}</span><span class="muted" *ngIf="agent.acquisition?.signupPage">Signed up: {{ agent.acquisition?.signupPage }}</span><span class="muted" *ngIf="agent.acquisition?.utmCampaign">Campaign: {{ agent.acquisition?.utmCampaign }}</span></div></td>
               <td><span class="badge" [class]="badgeClass(agent.profileStatus)">{{ statusLabel(agent.profileStatus) }}</span></td>
               <td>
                 <div class="action-group">
+                  <button class="act" type="button" (click)="showActivity(agent)" [attr.aria-expanded]="selectedAgent()?.id === agent.id">Activity</button>
+                  <button class="act" type="button" [disabled]="supportId() !== null || !agent.userId" (click)="openAgent(agent)">{{ supportId() === agent.id ? 'Opening…' : 'View account' }}</button>
                   <button class="act act--approve" [disabled]="savingId() === agent.id || agent.profileStatus === 'ACTIVE'"
                           (click)="setStatus(agent, 'ACTIVE')">Approve</button>
                   <button class="act act--reject" [disabled]="savingId() === agent.id || agent.profileStatus === 'SUSPENDED'"
@@ -72,6 +98,20 @@
       </tbody>
     </table>
   </div>
+
+  @if (selectedAgent(); as selected) {
+    <section class="activity-detail" aria-live="polite">
+      <div class="activity-heading"><div><h2>Activity for {{ selected.fullName || selected.email || 'agent' }}</h2><p class="muted">Last sign-in: {{ activity()[selected.id]?.lastSignIn ? (activity()[selected.id].lastSignIn | date:'dd MMM yyyy, HH:mm') : 'Not recorded' }}</p></div><button type="button" class="act" (click)="selectedAgent.set(null)">Close</button></div>
+      @if (detailLoading()) { <p>Loading activity…</p> }
+      @if (activityDetail(); as detail) {
+        <h3>Recent activity</h3>
+        @if (detail.events.length) { <ul class="activity-list">@for (event of detail.events; track $index) { <li><span>{{ eventLabel(event.eventType) }}</span><time>{{ event.occurredAt | date:'dd MMM yyyy, HH:mm' }}</time></li> }</ul> } @else { <p class="muted">No activity recorded yet.</p> }
+        <h3>Metered feature usage</h3>
+        <p class="muted">Existing billing counters may include usage from before activity tracking began.</p>
+        @if (detail.usage.length) { <ul class="activity-list">@for (item of detail.usage; track $index) { <li><span>{{ item.feature.replaceAll('_', ' ') }} · {{ item.periodKey }}</span><strong>{{ item.usedCount }}</strong></li> }</ul> } @else { <p class="muted">No metered usage recorded.</p> }
+      }
+    </section>
+  }
 
   <!-- PAGINATION -->
   @if (!loading() && totalItems() > pageSize) {

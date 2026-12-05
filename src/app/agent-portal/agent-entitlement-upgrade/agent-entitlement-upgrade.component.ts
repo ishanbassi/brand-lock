@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   BillingInterval,
   BillingState,
@@ -9,6 +10,7 @@ import {
   SubscribeResponse,
   SubscriptionPlan,
   describeFeature,
+  plansForPortfolio,
 } from '../../../models/billing.model';
 import { BillingService } from '../../shared/services/billing.service';
 import { ScriptLoaderService } from '../../shared/services/script-loader.service';
@@ -27,6 +29,7 @@ type UpgradeReason = 'trial-expired' | 'portfolio-threshold';
 })
 export class AgentEntitlementUpgradeComponent implements OnInit {
   private readonly billing = inject(BillingService);
+  private readonly router = inject(Router);
   private readonly scripts = inject(ScriptLoaderService);
   private readonly winRef = inject(WindowRefService);
 
@@ -36,19 +39,36 @@ export class AgentEntitlementUpgradeComponent implements OnInit {
   readonly state = this.billing.state;
   readonly upgradePrompt = this.billing.upgradePrompt;
   readonly plans = signal<SubscriptionPlan[]>([]);
-  readonly interval = signal<BillingInterval>('ANNUAL');
+  readonly interval = signal<BillingInterval>('MONTHLY');
   readonly busy = signal(false);
   readonly error = signal('');
   readonly dismissed = signal(false);
+  private readonly dismissedCapacity = signal<string | null>(null);
+  readonly capacityWarning = computed(() => {
+    const state = this.state();
+    if (!state?.portfolioUpgradeEnabled || !state.entitled) return null;
+    const limit = state.entitlements.PORTFOLIO_SIZE?.limit;
+    if (limit == null || limit <= 0) return null;
+    const prompt = this.upgradePrompt();
+    if (prompt?.feature === 'PORTFOLIO_SIZE') {
+      return { limit, count: state.portfolioMarkCount, requested: prompt.used ?? limit + 1, key: null, detail: prompt.detail };
+    }
+    if (prompt || state.status !== 'ACTIVE' || this.router.url.includes('/agent-portal/billing')) return null;
+    const count = state.portfolioMarkCount;
+    if (count < Math.ceil(limit * .9)) return null;
+    const key = [state.subscribedPlanCode, state.currentPeriodEnd, count >= limit ? 'full' : 'near'].join(':');
+    return this.dismissedCapacity() === key ? null : { limit, count, requested: limit + 1, key, detail: null };
+  });
 
-  readonly monthly = computed(() => this.plans().find(plan => plan.billingInterval === 'MONTHLY') ?? null);
-  readonly annual = computed(() => this.plans().find(plan => plan.billingInterval === 'ANNUAL') ?? null);
+  readonly markCount = computed(() => this.state()?.portfolioMarkCount ?? 0);
+  readonly monthly = computed(() => plansForPortfolio(this.plans(), this.markCount(), 'MONTHLY')[0] ?? null);
+  readonly annual = computed(() => plansForPortfolio(this.plans(), this.markCount(), 'ANNUAL')[0] ?? null);
   readonly selectedPlan = computed(() => (this.interval() === 'ANNUAL' ? this.annual() : this.monthly()) ?? this.annual() ?? this.monthly());
   readonly annualSavingPct = computed(() => {
     const monthly = this.monthly();
     const annual = this.annual();
     if (!monthly || !annual || monthly.amountPaise <= 0) return 0;
-    return Math.round((1 - annual.amountPaise / (monthly.amountPaise * 12)) * 100);
+    return Math.max(0, Math.round((1 - annual.amountPaise / (monthly.amountPaise * 12)) * 100));
   });
   readonly features = computed(() => {
     const entitlements = this.selectedPlan()?.entitlements;
@@ -75,15 +95,15 @@ export class AgentEntitlementUpgradeComponent implements OnInit {
     return null;
   });
   /** A just-blocked action always wins over a prior session-level dismissal. */
-  readonly visible = computed(() => !!this.upgradePrompt() || (!!this.reason() && !this.dismissed()));
+  readonly visible = computed(() => !!this.capacityWarning() || !!this.upgradePrompt() || (!!this.reason() && !this.dismissed()));
   readonly heading = computed(() => {
     const feature = this.upgradePrompt()?.feature;
-    if (feature === 'JOURNAL_HISTORY') return 'Unlock every Trade Marks Journal issue with Pro';
-    if (feature) return `Unlock ${FEATURE_LABELS[feature]} with Pro`;
+    if (feature === 'JOURNAL_HISTORY') return 'Access every Trade Marks Journal issue';
+    if (feature) return `Unlock ${FEATURE_LABELS[feature]}`;
     switch (this.reason()) {
-      case 'trial-expired': return 'Your 14-day Pro trial has ended';
-      case 'portfolio-threshold': return 'Your portfolio has grown beyond 100 marks';
-      default: return 'Your Pro access is no longer active';
+      case 'trial-expired': return 'Your 14-day trial has ended';
+      case 'portfolio-threshold': return 'Your portfolio needs a larger plan';
+      default: return 'Your workspace has limited access';
     }
   });
   readonly description = computed(() => {
@@ -94,14 +114,40 @@ export class AgentEntitlementUpgradeComponent implements OnInit {
       return 'Subscribe to keep journal screening, infringement alerts, deadlines, and the full practice workspace running without interruption.';
     }
     if (this.reason() === 'portfolio-threshold') {
-      return `Your firm now manages ${state?.portfolioMarkCount.toLocaleString('en-IN')} marks. Choose Pro to keep the complete monitoring and docketing workflow switched on.`;
+      return `Your firm now manages ${state?.portfolioMarkCount.toLocaleString('en-IN')} marks. Choose a plan that covers your portfolio to restore monitoring and docketing.`;
     }
-    return 'Choose Pro to restore the full monitoring, docketing, reporting, and branding workspace for your firm.';
+    return 'Choose a subscription to restore the full monitoring, docketing, reporting, and branding workspace for your firm.';
   });
   readonly freeSummary = computed(() => {
     const state = this.state();
     return state ? `${state.portfolioMarkCount.toLocaleString('en-IN')} marks in your portfolio` : 'Your current access';
   });
+
+  constructor() {
+    effect(() => {
+      if (this.capacityWarning() && typeof window !== 'undefined') {
+        window.setTimeout(() => this.primaryAction?.nativeElement.focus());
+      }
+    });
+  }
+
+  dismissCapacityWarning(): void {
+    const warning = this.capacityWarning();
+    if (warning?.key) this.dismissedCapacity.set(warning.key);
+    this.billing.dismissUpgrade();
+  }
+
+  seeCapacityPlans(): void {
+    const warning = this.capacityWarning();
+    if (!warning) return;
+    const annual = this.state()?.subscribedPlanCode?.endsWith('_ANNUAL');
+    const requested = warning.requested;
+    this.dismissCapacityWarning();
+    void this.router.navigate(['/agent-portal/billing'], {
+      queryParams: { interval: annual ? 'annual' : 'monthly', requiredMarks: requested },
+      fragment: 'plans-section',
+    });
+  }
 
   ngOnInit(): void {
     if (typeof document !== 'undefined') {
@@ -127,12 +173,19 @@ export class AgentEntitlementUpgradeComponent implements OnInit {
   }
 
   onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.continueWithFree();
+    if (event.target !== event.currentTarget) return;
+    if (this.capacityWarning()) this.dismissCapacityWarning();
+    else this.continueWithFree();
   }
 
   startCheckout(): void {
     const plan = this.selectedPlan();
     if (!plan || this.busy()) return;
+    if (this.state()?.entitled) {
+      this.continueWithFree();
+      void this.router.navigate(['/agent-portal/billing']);
+      return;
+    }
     if (!this.winRef.nativeWindow?.Razorpay) {
       this.error.set('The secure payment window could not load. Check that checkout.razorpay.com is not blocked, then reload the page.');
       return;
@@ -153,7 +206,8 @@ export class AgentEntitlementUpgradeComponent implements OnInit {
     if (!this.visible()) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      this.continueWithFree();
+      if (this.capacityWarning()) this.dismissCapacityWarning();
+      else this.continueWithFree();
       return;
     }
     if (event.key !== 'Tab' || !this.dialog) return;
