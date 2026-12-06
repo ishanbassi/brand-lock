@@ -30,27 +30,11 @@ const app = express();
 // localhost/127.0.0.1 stay listed to keep `node dist/.../server.mjs` runs and any health check
 // that hits the port directly from breaking. nginx sends `proxy_set_header Host $host`, and
 // www.trademarx.in is 301'd to the apex before it ever reaches this process.
-// agent.trademarx.in serves the same build: the agent portal is a separate product on its own
-// subdomain (see HostContextService), not a separate deployment. Omitting it here is a hard 400 on
-// every agent-portal request, which looks nothing like a host-allowlist problem from the browser.
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: ['trademarx.in', 'www.trademarx.in', 'agent.trademarx.in', 'localhost', '127.0.0.1'],
+  allowedHosts: ['trademarx.in', 'www.trademarx.in', 'localhost', '127.0.0.1'],
   trustProxyHeaders: true,
 });
 const SITE_URL = 'https://trademarx.in';
-const AGENT_SITE_URL = 'https://agent.trademarx.in';
-const AGENT_PUBLIC_PATHS = [
-  '/agent-home',
-  '/agent-home/free-portfolio-management',
-  '/agent-home/hearings',
-  '/agent-home/journal-watch',
-  '/agent-home/portfolio',
-  '/agent-home/trademark-search-report',
-  '/agent-home/renewal-docket',
-  '/agent-home/new-filing-watch',
-  '/agent-home/competitor-watch',
-];
-
 // Security headers
 const devOrigins = environment.production ? '' : ' http://localhost:8080 http://localhost:8082 http://localhost:4200';
 app.use((_req, res, next) => {
@@ -66,6 +50,15 @@ app.use((_req, res, next) => {
     `default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://kit.fontawesome.com https://www.google.com https://www.gstatic.com https://googleads.g.doubleclick.net https://admin.trademarx.in https://cms.trademarx.in https://checkout.razorpay.com https://cdn.razorpay.com ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://ka-f.fontawesome.com data:; img-src 'self' data: https: blob:; connect-src 'self'${devOrigins} https://cms.trademarx.in https://admin.trademarx.in https://www.googletagmanager.com https://region1.google-analytics.com https://ka-f.fontawesome.com https://www.google-analytics.com https://analytics.google.com https://www.google.com https://www.googleadservices.com https://*.doubleclick.net https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com ; frame-src https://www.google.com https://*.razorpay.com; object-src 'none'; base-uri 'self';`,
   );
   next();
+});
+
+// The agent frontend lives in its own deployment. Preserve old links on the main site.
+app.use((req, res, next) => {
+  if ((req.method === 'GET' || req.method === 'HEAD') &&
+      /^\/(?:agent-home|agent-portal|agent-login|create-agent-account|forgot-password)(?:\/|$)/.test(req.path)) {
+    return res.redirect(301, `https://agent.trademarx.in${req.originalUrl}`);
+  }
+  return next();
 });
 
 // Permanent redirect for previously indexed dead URL
@@ -166,14 +159,6 @@ interface TrademarkSitemapEntry {
 }
 
 app.get('/sitemap.xml', async (req, res) => {
-  if (req.hostname.toLowerCase() === 'agent.trademarx.in') {
-    const entries = AGENT_PUBLIC_PATHS.map(path => `\n  <url><loc>${AGENT_SITE_URL}${path}</loc></url>`);
-    res.type('application/xml').send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join('')}\n</urlset>`,
-    );
-    return;
-  }
-
   try {
     const [blogResponse, tmResponse, trendsResponse] = await Promise.all([
       fetch(`https://cms.trademarx.in/api/blogs?fields[0]=slug&fields[1]=updatedAt`),
@@ -375,19 +360,6 @@ app.get('/openapi.json', async (_req, res) => {
 
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain');
-  if (req.hostname.toLowerCase() === 'agent.trademarx.in') {
-    res.send(`User-agent: *
-Allow: /agent-home
-Disallow: /agent-portal/
-Disallow: /agent-login
-Disallow: /create-agent-account
-Disallow: /forgot-password
-
-Sitemap: ${AGENT_SITE_URL}/sitemap.xml
-`);
-    return;
-  }
-
   res.send(`
 User-agent: *
 Allow: /

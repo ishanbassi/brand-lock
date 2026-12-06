@@ -8,7 +8,6 @@ import { provideToastr } from 'ngx-toastr';
 import { RECAPTCHA_V3_SITE_KEY, RecaptchaV3Module } from "ng-recaptcha-2";
 import { environment } from '../environments/environment';
 import { authInterceptor } from './interceptor/auth.interceptor';
-import { entitlementInterceptor } from './interceptor/entitlement.interceptor';
 import { provideMarkdown } from 'ngx-markdown';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 
@@ -18,8 +17,7 @@ export const appConfig: ApplicationConfig = {
           provideRouter(routes, withInMemoryScrolling({scrollPositionRestoration: 'enabled',anchorScrolling: 'enabled'})),
         provideAnimationsAsync(),
         provideHttpClient(
-                // The entitlement interceptor only reacts to a 402 on the way back; see its comment.
-                withInterceptors([authInterceptor, entitlementInterceptor])
+                withInterceptors([authInterceptor])
               ),
         provideEnvironmentNgxMask(),
         provideToastr({

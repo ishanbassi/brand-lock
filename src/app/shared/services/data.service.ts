@@ -5,8 +5,7 @@ export interface RestResponse<T = any> {
   }
   
 import { HttpClient, HttpErrorResponse, HttpResponse } from "@angular/common/http";
-import { Injectable, inject } from "@angular/core";
-import { LeadAcquisitionService } from "./lead-acquisition.service";
+import { Injectable } from "@angular/core";
 import { environment } from "../../../environments/environment";
 import { catchError, map, Observable } from "rxjs";
 import { CreateOrder } from "../../../models/create-order-request.model";
@@ -26,7 +25,6 @@ import { TrademarkStats } from "../../../models/trademark-stats.dto";
     providedIn: 'root'
   })
   export class DataService {
-  private readonly acquisition = inject(LeadAcquisitionService);
   
     
   
@@ -102,10 +100,6 @@ import { TrademarkStats } from "../../../models/trademark-stats.dto";
 
     login(data: any): Observable<HttpResponse<JwtToken>> {
       return this.saveRecord('api/authenticate', data);
-    }
-
-    loginAgentWithGoogle(credential: string): Observable<HttpResponse<JwtToken>> {
-      return this.saveRecord('api/agent-portal/auth/google', { credential, acquisition: this.acquisition.forAgentSignup() });
     }
 
     getCurrentUser():Observable<HttpResponse<IUserProfile>>{

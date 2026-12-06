@@ -25,10 +25,6 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
-    path: 'agent-portal/**',
-    renderMode: RenderMode.Client
-  },
-  {
     path: 'admin-portal/**',
     renderMode: RenderMode.Client
   },

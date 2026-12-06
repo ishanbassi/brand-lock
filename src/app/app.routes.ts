@@ -1,102 +1,9 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './guards/auth.guard';
-import { agentHomeGuard, agentHostGuard, mainHostGuard } from './guards/host.guard';
+import { LegacyAgentRedirectComponent, legacyAgentMatcher, legacyAgentRedirect } from './guards/legacy-agent-redirect.guard';
 
 export const routes: Routes = [
-    {
-        // Public-facing entry point for agent.trademarx.in. It sits outside the authenticated
-        // portal shell so a practitioner can understand the workspace before signing in.
-        path: 'agent-home',
-        loadComponent: () => import('./agent-portal/agent-home/agent-home.component').then(m => m.AgentHomeComponent),
-        title: 'Trademarx Agent Portal | Trademark practice intelligence',
-        data: { agentSeo: {
-            title: 'Trademarx Agent Portal | Trademark practice intelligence',
-            description: 'Manage trademark portfolios, monitor journal publications and hearings, track renewals, and prepare client reports in one workspace for Indian trademark professionals.',
-            schemaType: 'SoftwareApplication',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        // Feature deep dives explain a portal capability before an agent signs in.
-        path: 'agent-home/free-portfolio-management',
-        loadComponent: () => import('./agent-portal/agent-free-portfolio/agent-free-portfolio.component').then(m => m.AgentFreePortfolioComponent),
-        title: 'Trademark Portfolio Management Software | Trademarx',
-        data: { agentSeo: {
-            title: 'Trademark Portfolio Management Software | Trademarx',
-            description: 'Manage trademark portfolios with journal conflict alerts, deadlines and client reports. Explore plans for practices of different sizes.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/hearings',
-        loadComponent: () => import('./agent-portal/agent-hearings-feature/agent-hearings-feature.component').then(m => m.AgentHearingsFeatureComponent),
-        title: 'Trademark Hearing Alerts | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'Trademark Hearing Alerts | Trademarx Agent Portal',
-            description: 'Track trademark hearing dates and case updates in one place. Help your practice stay prepared for upcoming hearings across client matters.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/journal-watch',
-        loadComponent: () => import('./agent-portal/agent-journal-watch-feature/agent-journal-watch-feature.component').then(m => m.AgentJournalWatchFeatureComponent),
-        title: 'Journal Watch | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'Trademark Journal Watch | Trademarx Agent Portal',
-            description: 'Monitor Indian trademark journal publications for conflicts with client marks. Review matching applications and keep watch activity organised.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/portfolio',
-        loadComponent: () => import('./agent-portal/agent-portfolio-feature/agent-portfolio-feature.component').then(m => m.AgentPortfolioFeatureComponent),
-        title: 'Trademark Portfolio Management | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'Trademark Portfolio Management | Trademarx Agent Portal',
-            description: 'Manage client trademarks, application details, key dates, and portfolio records from a dedicated workspace built for trademark professionals.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/trademark-search-report',
-        loadComponent: () => import('./agent-portal/agent-search-report-feature/agent-search-report-feature.component').then(m => m.AgentSearchReportFeatureComponent),
-        title: 'Trademark Search Report | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'Trademark Search Reports | Trademarx Agent Portal',
-            description: 'Research Indian trademark applications and prepare clear search reports for clients, with relevant marks and application details in one workflow.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/renewal-docket',
-        loadComponent: () => import('./agent-portal/agent-renewal-docket-feature/agent-renewal-docket-feature.component').then(m => m.AgentRenewalDocketFeatureComponent),
-        title: 'Renewal Docket | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'Trademark Renewal Docket | Trademarx Agent Portal',
-            description: 'Keep trademark renewal dates visible with a central docket for client marks, upcoming deadlines, and renewal follow-up.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/new-filing-watch',
-        loadComponent: () => import('./agent-portal/agent-new-filing-watch-feature/agent-new-filing-watch-feature.component').then(m => m.AgentNewFilingWatchFeatureComponent),
-        title: 'New Filing Watch | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'New Trademark Filing Watch | Trademarx Agent Portal',
-            description: 'Watch new trademark filings relevant to your clients and review potential conflicts as applications appear in the Indian register.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
-    {
-        path: 'agent-home/competitor-watch',
-        loadComponent: () => import('./agent-portal/agent-competitor-watch-feature/agent-competitor-watch-feature.component').then(m => m.AgentCompetitorWatchFeatureComponent),
-        title: 'Competitor Watch | Trademarx Agent Portal',
-        data: { agentSeo: {
-            title: 'Trademark Competitor Watch | Trademarx Agent Portal',
-            description: 'Follow competitor trademark activity and review new applications that may affect the brands and clients you represent.',
-        } },
-        canActivate: [agentHostGuard, agentHomeGuard],
-    },
+    { matcher: legacyAgentMatcher, component: LegacyAgentRedirectComponent, canActivate: [legacyAgentRedirect] },
     {
         // ROLE_USER customer portal — standalone shell, no public navbar/footer.
         path: 'portal',
@@ -105,43 +12,6 @@ export const routes: Routes = [
         title: "Dashboard",
         canActivate: [AuthGuard],
         data: { roles: ['ROLE_USER'] }
-    },
-    {
-        // ROLE_AGENT portal — standalone shell, no public navbar/footer.
-        path: 'agent-portal',
-        loadComponent: () => import('./agent-portal/agent-portal-shell.component').then(m => m.AgentPortalShellComponent),
-        loadChildren: () => import('./agent-portal/agent-portal.routes').then(m => m.agentPortalRoutes),
-        title: "Agent Portal",
-        // agentHostGuard first: on the wrong host this is a redirect to the agent subdomain, and
-        // there is no point testing the user's role before deciding they are on the wrong site.
-        canActivate: [agentHostGuard, AuthGuard],
-        data: { roles: ['ROLE_AGENT'] }
-    },
-    {
-        // Agent sign-in — standalone, no public navbar/footer.
-        //
-        // A sibling of 'agent-portal' rather than a child of it: that branch is guarded with
-        // roles: ['ROLE_AGENT'], so a login page inside it would be unreachable by the people who
-        // need it. ROLE_ANONYMOUS here means an already-signed-in agent is sent straight to their
-        // dashboard instead of being shown a login form again.
-        path: 'agent-login',
-        loadComponent: () => import('./agent-login/agent-login.component').then(m => m.AgentLoginComponent),
-        title: "Agent Sign In | Trademarx",
-        canActivate: [agentHostGuard, AuthGuard],
-        data: { roles: ['ROLE_ANONYMOUS'] }
-    },
-    {
-        // ROLE_ADMIN portal — standalone shell, no public navbar/footer.
-        path: 'create-agent-account',
-        loadComponent: () => import('./create-agent-account/create-agent-account.component').then(m => m.CreateAgentAccountComponent),
-        title: 'Create Agent Account | Trademarx',
-        canActivate: [agentHostGuard],
-    },
-    {
-        path: 'forgot-password',
-        loadComponent: () => import('./forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent),
-        title: 'Reset Agent Password | Trademarx',
-        canActivate: [agentHostGuard],
     },
     {
         path: 'admin-portal',
@@ -174,7 +44,6 @@ export const routes: Routes = [
         // had been imported but never applied, which is why the subdomain was serving the whole
         // marketing site — and why an agent signing in there got the registration site's chrome.
         path: "",
-        canActivate: [mainHostGuard],
         loadComponent: () => import('./public-layout-component/public-layout-component.component').then(m => m.PublicLayoutComponentComponent),
         children:[
     {
@@ -264,7 +133,7 @@ export const routes: Routes = [
     },
     {
         path: 'agent/:agentCode',
-        loadComponent: () => import('./agent-portal/agent-public-profile/agent-public-profile.component').then(m => m.AgentPublicProfileComponent),
+        loadComponent: () => import('./agent-public-profile/agent-public-profile.component').then(m => m.AgentPublicProfileComponent),
         title: "Agent Profile | Trademarx",
     },
     {
