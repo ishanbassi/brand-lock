@@ -1,14 +1,21 @@
 <div class="admin-page">
   <div class="page-header outreach-header">
     <div><h1 class="page-title">Agent outreach</h1><p class="page-sub">Track the portfolio management email campaign.</p></div>
-    <button type="button" class="btn-ghost" (click)="refresh()">Refresh progress</button>
+    <button type="button" class="btn-ghost" [disabled]="savingCampaign()" (click)="refresh()">Refresh progress</button>
   </div>
   @if (campaignError()) { <div class="alert-error" role="alert">{{ campaignError() }}</div> }
   @if (campaign(); as status) {
     <section class="campaign" aria-labelledby="campaign-heading">
-      <div class="campaign-heading"><div><h2 id="campaign-heading">{{ status.completed ? 'Campaign complete' : 'Campaign in progress' }}</h2>
-        <p>{{ status.completed ? 'The campaign has stopped sending.' : 'Emails are sent automatically between 10 am and 5 pm India time.' }}</p></div>
-        <span class="campaign-state" [class.complete]="status.completed">{{ status.completed ? 'Complete' : 'Scheduled' }}</span></div>
+      <div class="campaign-heading"><div><h2 id="campaign-heading">{{ status.completed ? 'Campaign complete' : status.enabled ? 'Campaign in progress' : 'Campaign paused' }}</h2>
+        <p>{{ status.completed ? 'The campaign has stopped sending.' : status.enabled ? 'Emails are sent automatically between 10 am and 5 pm India time.' : 'Automatic outreach emails are paused.' }}</p></div>
+        <span class="campaign-state" [class.complete]="status.completed">{{ status.completed ? 'Complete' : status.enabled ? 'Scheduled' : 'Paused' }}</span></div>
+      @if (!status.completed) {
+        <label class="campaign-toggle">
+          <input type="checkbox" [checked]="status.enabled" [disabled]="savingCampaign()" (change)="setCampaignEnabled($any($event.target))" />
+          <span>Send automatic outreach emails</span>
+          @if (savingCampaign()) { <span role="status">Saving…</span> }
+        </label>
+      }
       <div class="campaign-stats">
         <div><strong>{{ status.sent }}</strong><span>Accepted by mail server</span></div>
         <div><strong>{{ status.remaining }}</strong><span>Eligible records remaining</span></div>

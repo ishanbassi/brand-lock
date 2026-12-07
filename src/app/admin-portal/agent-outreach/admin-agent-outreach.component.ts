@@ -4,7 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApplicationConfigService } from '../../core/config/application-config.service';
 
-interface CampaignStatus { completed: boolean; remaining: number; sent: number; needsReview: number; today: number; notificationState: string; }
+interface CampaignStatus { completed: boolean; enabled: boolean; remaining: number; sent: number; needsReview: number; today: number; notificationState: string; }
 interface OutreachHistory { agentId: number; agentName: string | null; email: string; status: string; createdAt: string; acceptedAt: string | null; firstOpenedAt: string | null; lastOpenedAt: string | null; }
 
 @Component({
@@ -15,9 +15,11 @@ export class AdminAgentOutreachComponent {
   private readonly http = inject(HttpClient);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly url = inject(ApplicationConfigService).getEndpointFor('api/admin/agent-outreach');
+  private campaignRevision = 0;
   readonly pageSize = 20;
   campaign = signal<CampaignStatus | null>(null);
   campaignError = signal('');
+  savingCampaign = signal(false);
   error = signal('');
   preview = signal<SafeResourceUrl | null>(null);
   history = signal<OutreachHistory[]>([]);
@@ -28,12 +30,32 @@ export class AdminAgentOutreachComponent {
 
   constructor() { this.refresh(); }
   refresh(): void {
+    if (this.savingCampaign()) return;
     this.campaignError.set('');
+    const revision = this.campaignRevision;
     this.http.get<CampaignStatus>(`${this.url}/status`).subscribe({
-      next: status => this.campaign.set(status),
+      next: status => { if (revision === this.campaignRevision) this.campaign.set(status); },
       error: () => this.campaignError.set('Could not load campaign progress. Try refreshing.'),
     });
     this.loadHistory();
+  }
+  setCampaignEnabled(input: HTMLInputElement): void {
+    const enabled = input.checked;
+    input.checked = this.campaign()?.enabled ?? false;
+    if (this.savingCampaign()) return;
+    this.campaignRevision++;
+    this.savingCampaign.set(true);
+    this.campaignError.set('');
+    this.http.put<{ enabled: boolean }>(`${this.url}/settings`, { enabled }).subscribe({
+      next: settings => {
+        this.campaign.update(status => status ? { ...status, enabled: settings.enabled } : status);
+        this.savingCampaign.set(false);
+      },
+      error: () => {
+        this.campaignError.set('Could not save the campaign setting. Refresh to confirm its current state.');
+        this.savingCampaign.set(false);
+      },
+    });
   }
   loadHistory(): void {
     this.historyLoading.set(true); this.historyError.set('');
