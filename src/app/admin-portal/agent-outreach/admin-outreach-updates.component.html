@@ -1,0 +1,98 @@
+<section class="campaign" aria-labelledby="updates-heading">
+  <div class="heading">
+    <div>
+      <h2 id="updates-heading">IP Mitra outreach</h2>
+      <p>Send separate registry and portfolio emails to eligible contacts.</p>
+    </div>
+    @if (status(); as metrics) {
+      <button type="button" class="action" [disabled]="busyStatus()" (click)="setEnabled(!metrics.enabled)">
+        {{ metrics.enabled ? 'Pause sending' : 'Enable sending' }}
+      </button>
+    }
+  </div>
+  @if (statusError()) { <p role="alert">{{ statusError() }}</p> }
+  @if (status(); as metrics) {
+    <p>{{ metrics.enabled ? 'Sending is enabled.' : 'Sending is paused. Review samples before enabling.' }}</p>
+    <dl class="metrics">
+      <div><dt>Accepted by SMTP</dt><dd>{{ metrics.accepted }}</dd></div>
+      <div><dt>Delivery review</dt><dd>{{ metrics.needsReview }}</dd></div>
+      <div><dt>Previews opened</dt><dd>{{ metrics.previewLoads }}</dd></div>
+      <div><dt>Opt-outs</dt><dd>{{ metrics.optOuts }}</dd></div>
+      <div><dt>Attributed registrations</dt><dd>{{ metrics.registrations }}</dd></div>
+      @if (metrics.accepted) {
+        <div><dt>Registrations per accepted email</dt><dd>{{ metrics.registrations / metrics.accepted | percent:'1.0-1' }}</dd></div>
+      }
+    </dl>
+  }
+
+  <h3>Review portfolio matches</h3>
+  <form class="search" (submit)="$event.preventDefault(); searchContacts(contactSearch.value)">
+    <label>IP Mitra contact <input #contactSearch type="search" placeholder="Name, code or email"></label>
+    <button type="submit" class="action">Search</button>
+  </form>
+  @if (directoryMessage()) { <p role="status">{{ directoryMessage() }}</p> }
+  @if (busyContacts()) { <p role="status">Loading contacts…</p> }
+  <ul class="contacts">
+    @for (contact of contacts(); track contact.id) {
+      <li>
+        <button type="button" [attr.aria-pressed]="review()?.agentId === contact.id" (click)="openContact(contact)">
+          <strong>{{ contact.name || 'IP Mitra contact' }}</strong>
+          <span>{{ contact.code }} · {{ contact.email }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (page() > 0 || moreContacts()) {
+    <nav class="actions" aria-label="IP Mitra contacts pages">
+      <button type="button" class="action" [disabled]="page() === 0 || busyContacts()" (click)="loadContacts(page() - 1)">Previous</button>
+      <button type="button" class="action" [disabled]="!moreContacts() || busyContacts()" (click)="loadContacts(page() + 1)">Next</button>
+    </nav>
+  }
+</section>
+
+@if (review(); as match) {
+  <section class="campaign" aria-labelledby="variants-heading">
+    <h3 id="variants-heading">{{ match.name }} · {{ match.code }}</h3>
+    @if (match.sharedMailbox) {
+      <p>This mailbox is shared by multiple IP Mitra contacts. It is eligible for registry-wide emails.</p>
+    } @else {
+      <form class="search" (submit)="$event.preventDefault(); searchVariants(variantSearch.value)">
+        <label>Registry variant <input #variantSearch type="search" placeholder="Published agent name"></label>
+        <button type="submit" class="action" [disabled]="busyReview()">Find variants</button>
+      </form>
+      @if (match.candidates.length || selected().length) {
+        <fieldset>
+          <legend>Variants included in this portfolio</legend>
+          @for (candidate of visibleCandidates(match); track candidate.variant.nameNormalized + '|' + (candidate.variant.addressKey ?? '')) {
+            <label class="candidate">
+              <input type="checkbox" [checked]="isSelected(candidate.variant)" [disabled]="busyReview()" (change)="toggleVariant(candidate.variant)">
+              <span><strong>{{ candidate.displayName }}</strong> · {{ candidate.evidence }}
+                @if (candidate.address) { <small>{{ candidate.address }}</small> }
+              </span>
+            </label>
+          }
+        </fieldset>
+      } @else {
+        <p>No registry variants found.</p>
+      }
+      <button type="button" class="action" [disabled]="busyReview()" (click)="saveVariants()">
+        {{ selected().length ? 'Save reviewed variants (' + selected().length + ')' : 'Use registry-wide emails' }}
+      </button>
+    }
+    <form class="search" (submit)="$event.preventDefault(); showSample(topic.value)">
+      <label>Email sample
+        <select #topic>
+          @for (entry of topics; track entry.key) { <option [value]="entry.key">{{ entry.label }}</option> }
+        </select>
+      </label>
+      <button type="submit" class="action" [disabled]="busyReview()">Preview email</button>
+    </form>
+    @if (sample(); as email) {
+      <h4>{{ email.subject }}</h4>
+      <iframe title="Outreach email preview" [src]="email.url" sandbox></iframe>
+    }
+  </section>
+}
+@if (busyReview() || reviewMessage()) {
+  <p role="status">{{ busyReview() ? 'Loading…' : reviewMessage() }}</p>
+}

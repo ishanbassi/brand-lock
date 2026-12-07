@@ -3,12 +3,24 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApplicationConfigService } from '../../core/config/application-config.service';
+import { AdminOutreachUpdatesComponent } from './admin-outreach-updates.component';
 
 interface CampaignStatus { completed: boolean; enabled: boolean; remaining: number; sent: number; needsReview: number; today: number; notificationState: string; }
-interface OutreachHistory { agentId: number; agentName: string | null; email: string; status: string; createdAt: string; acceptedAt: string | null; firstOpenedAt: string | null; lastOpenedAt: string | null; }
+interface OutreachHistory {
+  agentId: number;
+  agentName: string | null;
+  email: string;
+  status: string;
+  createdAt: string;
+  acceptedAt: string | null;
+  firstOpenedAt: string | null;
+  lastOpenedAt: string | null;
+  digestSubject: string | null;
+  digestPreviewedAt: string | null;
+}
 
 @Component({
-  selector: 'app-admin-agent-outreach', standalone: true, imports: [CommonModule],
+  selector: 'app-admin-agent-outreach', standalone: true, imports: [CommonModule, AdminOutreachUpdatesComponent],
   templateUrl: './admin-agent-outreach.component.html', styleUrl: './admin-agent-outreach.component.scss',
 })
 export class AdminAgentOutreachComponent {
