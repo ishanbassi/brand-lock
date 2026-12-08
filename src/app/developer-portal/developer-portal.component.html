@@ -1,190 +1,253 @@
-<div class="bg-white">
-  <!-- Minimal standalone header — no public navbar/footer on this page -->
-  <header class="border-b border-gray-100">
-    <div class="max-w-5xl mx-auto px-6 h-16 flex items-center gap-3">
-      <div  class="flex items-center gap-2">
-        <img src="/assets/images/trademarx.png" alt="Trademarx" width="120" height="30" />
-        <span class="text-sm font-semibold text-gray-500 border-l border-gray-300 pl-3">Developer Portal</span>
-      </div>
-    </div>
-  </header>
+<div class="developer-page">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 w-full bg-surface-canvas dark:bg-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 py-4">
+<a class="flex items-center gap-2 text-title-md font-title-md text-on-surface dark:text-inverse-on-surface tracking-tight" href="/">
+<img class="developer-brand-logo" src="/assets/images/trademarx.png" alt="Trademarx home">
+<span class="text-outline-variant">|</span>
+<span class="text-on-surface-variant font-medium">Developer Portal</span>
+</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-primary transition-colors duration-150" routerLink="/developers" fragment="endpoints">Endpoints</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-primary transition-colors duration-150" routerLink="/developers" fragment="authentication">Authentication</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-primary transition-colors duration-150" routerLink="/developers" fragment="response-fields">Schema</a>
+<a class="text-label-md font-label-md text-on-surface-variant hover:text-primary transition-colors duration-150" routerLink="/developers" fragment="ipagents">ipagents</a>
+<a class="px-4 py-2 rounded-xl bg-primary-container text-on-primary text-label-md font-label-md hover:bg-primary transition-colors duration-150" routerLink="/developers" fragment="get-api-key">Get API Key</a>
+</nav>
+</div>
+</header>
+<!-- Hero Section -->
+<section class="bg-surface border-b border-outline-variant"><div class="max-w-7xl mx-auto px-6 py-16"><div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"><div class="lg:col-span-7 text-left"><div class="inline-flex items-center px-3 py-1 rounded-full bg-primary-fixed text-primary text-code-sm font-code-sm tracking-wide mb-6">FREE · NO CARD REQUIRED</div><h1 class="text-headline-lg font-headline-lg text-ink-primary mb-4">Free Trademark Search API for India</h1><p class="text-headline-sm font-headline-sm text-ink-primary max-w-2xl mb-5">The one and only free API provider for Indian trademarks and Trade Marks Journal data.</p><p class="text-body-lg font-body-lg text-on-surface-variant max-w-2xl mb-8">Everywhere else this data sits behind an enterprise contract or a per-query bill. Here it's free — in exchange for one small attribution link back to TradeMarx on your site, placed anywhere except the footer.</p><ul class="inline-flex flex-col items-start gap-2.5 text-left"><li class="flex items-center gap-2.5 text-body-md font-body-md text-on-surface"><span class="material-symbols-outlined text-primary-container text-[18px]">check</span><span>We fetch trademarks from the live registry every hour, 24/7</span></li><li class="flex items-center gap-2.5 text-body-md font-body-md text-on-surface"><span class="material-symbols-outlined text-primary-container text-[18px]">check</span><span>8M+ trademark records already indexed, growing daily</span></li><li class="flex items-center gap-2.5 text-body-md font-body-md text-on-surface"><span class="material-symbols-outlined text-primary-container text-[18px]">check</span><span>Every new journal publication ingested automatically</span></li><li class="flex items-center gap-2.5 text-body-md font-body-md text-on-surface"><span class="material-symbols-outlined text-primary-container text-[18px]">check</span><span>Same live data that powers trademarx.in's own search</span></li></ul></div><div class="lg:col-span-5"><div class="bg-inverse-surface text-inverse-on-surface rounded-full p-6 md:p-8 border border-outline-variant"><div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container text-on-primary text-code-sm font-code-sm mb-4"><span class="material-symbols-outlined text-[16px]">verified</span><span>TRADEMARK MANAGEMENT SOFTWARE</span></div><div class="also-try">Also Try</div><h2 class="text-headline-md font-headline-md text-on-primary mb-2"><a class="ipagents-logo-link" href="https://ipagents.in"><img class="ipagents-logo" src="/assets/images/ipagents-trademarx-colors.webp" alt="IP Agents"></a></h2><p class="text-body-md font-body-md text-inverse-on-surface/90 mb-4">Complete trademark management software for IP teams. Automate journal watches, hearing &amp; renewal alerts, and client-ready search reports.</p><p class="text-headline-sm font-headline-sm text-primary-fixed-dim mb-5">₹899/month <span class="price-qualifier">for 100 marks</span></p><ul class="space-y-3 text-body-md font-body-md text-inverse-on-surface/90 mb-6"><li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary-fixed-dim text-[18px]">fiber_new</span><span>New Filing Watch</span></li><li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary-fixed-dim text-[18px]">menu_book</span><span>Journal Watch</span></li><li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary-fixed-dim text-[18px]">gavel</span><span>Hearing &amp; Renewal Notices</span></li><li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary-fixed-dim text-[18px]">description</span><span>Branded Search Reports</span></li><li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary-fixed-dim text-[18px]">check_circle</span><span>Free 14-day trial</span></li><li class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary-fixed-dim text-[18px]">bolt</span><span>2-minute setup</span></li></ul><a class="block w-full text-center py-2.5 px-4 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-title-md font-title-md transition-colors duration-150" href="https://ipagents.in/">Start My 14-Day Free Trial</a></div></div></div></div></section>
+<!-- Main Two-Column Documentation & API Key Layout -->
+<main class="max-w-7xl mx-auto px-6 py-14">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- Left Column: API Documentation (7 columns) -->
+<div class="lg:col-span-7 space-y-12">
+<!-- Endpoints -->
+<section class="scroll-mt-24" id="endpoints">
+<h2 class="text-headline-md font-headline-md text-ink-primary mb-5">Endpoints</h2>
+<div class="space-y-4">
+<!-- Endpoint 1 -->
+<div class="bg-surface-canvas border border-outline-variant rounded-full p-5">
+<div class="flex items-start gap-3 mb-2">
+<span class="shrink-0 px-2 py-0.5 rounded-lg bg-surface-tint text-primary text-code-sm font-code-sm border border-primary-fixed">GET</span>
+<code class="text-code-md font-code-md text-ink-primary break-all">https://admin.trademarx.in/api/public/v1/trademarks/search?name=nike&amp;class=25</code>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">
+                Keyword search across the public register — filter by mark name and/or NICE class.
+              </p>
+</div>
+<!-- Endpoint 2 -->
+<div class="bg-surface-canvas border border-outline-variant rounded-full p-5">
+<div class="flex items-start gap-3 mb-2">
+<span class="shrink-0 px-2 py-0.5 rounded-lg bg-surface-tint text-primary text-code-sm font-code-sm border border-primary-fixed">GET</span>
+<code class="text-code-md font-code-md text-ink-primary break-all">https://admin.trademarx.in/api/public/v1/trademarks/journal?journalNo=2145</code>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">
+                A journal’s published filings, or the latest filings if journalNo is omitted.
+              </p>
+</div>
+<!-- Endpoint 3 -->
+<div class="bg-surface-canvas border border-outline-variant rounded-full p-5">
+<div class="flex items-start gap-3 mb-2">
+<span class="shrink-0 px-2 py-0.5 rounded-lg bg-surface-tint text-primary text-code-sm font-code-sm border border-primary-fixed">GET</span>
+<code class="text-code-md font-code-md text-ink-primary break-all">https://admin.trademarx.in/api/public/v1/trademarks/6750835/status</code>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant">
+                One public-register record by application number, including its registry status where available.
+              </p>
+</div>
+</div>
+</section>
+<!-- Authentication -->
+<section class="scroll-mt-24" id="authentication">
+<h2 class="text-headline-md font-headline-md text-ink-primary mb-3">Authentication</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mb-4">
+            Send your key on every request as a header:
+          </p>
+<div class="relative bg-inverse-surface text-inverse-on-surface rounded-full p-4 overflow-x-auto">
+<button class="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-highest/10 hover:bg-surface-container-highest/20 text-inverse-on-surface text-code-sm font-code-sm transition-colors duration-150" (click)="copyText(curlSnippet.textContent || '')" type="button">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>Copy</span>
+</button>
+<pre class="text-code-md font-code-md pr-16" id="curl-snippet" #curlSnippet>curl "https://admin.trademarx.in/api/public/v1/trademarks/search?name=nike&amp;class=25" \
+  -H "X-API-Key: tmx_live_your_key_here"</pre>
+</div>
+</section>
+<!-- OpenAPI spec -->
+<section class="scroll-mt-24" id="openapi">
+<h2 class="text-headline-md font-headline-md text-ink-primary mb-3">OpenAPI spec</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mb-4">
+            Machine-readable contract, generated from the running service so it can't drift from actual behaviour. Import it into Postman or Insomnia, or point a generator at it to get a typed client in your language.
+          </p>
+<div class="relative bg-surface-tint border border-primary-fixed rounded-full p-4 flex items-center justify-between gap-4">
+<code class="text-code-md font-code-md text-primary break-all" id="openapi-url">https://admin.trademarx.in/v3/api-docs/public-api</code>
+<button class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-canvas border border-outline-variant hover:border-primary text-on-surface text-code-sm font-code-sm transition-colors duration-150" (click)="copyText(specUrl)" type="button">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+</section>
+<!-- Response fields -->
+<section class="scroll-mt-24" id="response-fields">
+<h2 class="text-headline-md font-headline-md text-ink-primary mb-3">Response fields</h2>
+<p class="text-body-md font-body-md text-on-surface-variant mb-4">
+            Search and journal return arrays of records. The application-number status lookup returns one record in this shape.
+          </p>
+<div class="bg-surface-canvas border border-outline-variant rounded-full overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface border-b border-outline-variant">
+<th class="py-3 px-4 text-label-md font-label-md text-ink-primary w-40">Field</th>
+<th class="py-3 px-4 text-label-md font-label-md text-ink-primary">Notes</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-body-md font-body-md">
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">name</code></td>
+<td class="py-3 px-4 text-on-surface-variant">The mark as filed. Frequently null — device/figurative marks are often filed without a word element.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">applicationNo</code></td>
+<td class="py-3 px-4 text-on-surface-variant">The registry application number. Always present; this is the stable identifier to key on.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">tmClass</code></td>
+<td class="py-3 px-4 text-on-surface-variant">NICE class, 1–45.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">details</code></td>
+<td class="py-3 px-4 text-on-surface-variant">The goods/services specification text as published.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">trademarkStatus</code></td>
+<td class="py-3 px-4 text-on-surface-variant">Free text as shown by the registry ("Registered", "Abandoned", "Formalities Chk Pass"…). There is no fixed vocabulary — match loosely. Null for the majority of the register, where the registry has not published a status — read null as "not published", not as "no status exists".</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">proprietorName</code></td>
+<td class="py-3 px-4 text-on-surface-variant">Applicant/owner name as filed.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">applicationDate</code></td>
+<td class="py-3 px-4 text-on-surface-variant">Filing date, YYYY-MM-DD.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">imgUrl</code></td>
+<td class="py-3 px-4 text-on-surface-variant">Absolute URL to the mark image, or null for word marks.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">type</code></td>
+<td class="py-3 px-4 text-on-surface-variant">TRADEMARK, IMAGEMARK, or null where not classified.</td>
+</tr>
+<tr>
+<td class="py-3 px-4 align-top"><code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">url</code></td>
+<td class="py-3 px-4 text-on-surface-variant">Canonical trademarx.in page for the record — handy if you're linking out for the attribution requirement.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant mt-4">
+            Treat every field except <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">applicationNo</code>, <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">tmClass</code> and <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1.5 py-0.5 rounded">url</code> as nullable — this is as-published registry data, and the registry does not fill in every column for every filing.
+          </p>
+</section>
+<!-- Limits & the one condition -->
+<section class="scroll-mt-24" id="limits">
+<h2 class="text-headline-md font-headline-md text-ink-primary mb-4">Limits &amp; the one condition</h2>
+<ul class="space-y-3 text-body-md font-body-md text-on-surface-variant">
+<li class="flex items-start gap-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="text-ink-primary font-semibold">Free tier:</strong> 200 requests/day on each of search and journal, plus 50 status lookups.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="text-ink-primary font-semibold">Results are capped</strong> at 20 rows per page — this is a lookup/search API, not a bulk export.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="text-ink-primary font-semibold">Pagination depth</strong> stops at <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">page=49</code> (the first 1,000 matches). Follow the <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">Link</code> header's <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">rel="next"</code> and stop when it's gone; <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">X-Total-Count</code> still reports how many records matched in total. Asking for a deeper page returns 400.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="text-ink-primary font-semibold">Every response tells you your quota:</strong> <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">X-RateLimit-Limit</code>, <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">X-RateLimit-Remaining</code> and <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">X-RateLimit-Reset</code> (a Unix timestamp — quotas roll over at midnight IST). Going over returns 429 with a <code class="text-code-sm font-code-sm bg-surface-tint text-primary px-1 py-0.5 rounded">Retry-After</code>.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="text-ink-primary font-semibold">CORS is open</strong> — call it straight from browser JavaScript on any origin.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-2 shrink-0"></span>
+<span><strong class="text-ink-primary font-semibold">Attribution required:</strong> add the snippet you'll receive after signup somewhere visible on your registered domain, outside the site footer. We check for it weekly — a missing link warns you first, then suspends the key after repeated misses.</span>
+</li>
+</ul>
+</section>
+</div>
+<!-- Right Column: Sticky API Key Card (5 columns) -->
+<aside class="lg:col-span-5 lg:sticky lg:top-24 scroll-mt-24" id="get-api-key">
+<div class="bg-surface-canvas border border-outline-variant rounded-full p-6">
+<ng-container *ngIf="!result()">
+          <h3 class="text-headline-sm font-headline-sm text-ink-primary mb-1">Get your API key</h3>
+          <p class="text-body-md font-body-md text-on-surface-variant mb-6">Issued instantly — no email verification wait.</p>
 
-  <!-- Hero -->
-  <section class="bg-gradient-to-b from-blue-50 to-white border-b border-gray-100">
-    <div class="w-full max-w-5xl mx-auto px-6 py-16 flex flex-col items-center text-center">
-      <span class="inline-block text-xs font-semibold tracking-wide text-blue-700 bg-blue-100 rounded-full px-3 py-1 mb-4">
-        FREE · NO CARD REQUIRED
-      </span>
-      <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Free Trademark Search API for India</h1>
-      <p class="text-lg md:text-xl font-semibold text-gray-900 max-w-2xl mx-auto mb-3">
-        The one and only free API provider for Indian trademarks and Trade Marks Journal data.
-      </p>
-      <p class="text-lg text-gray-600 max-w-2xl mx-auto mb-8">
-        Everywhere else this data sits behind an enterprise contract or a per-query bill. Here it's free — in exchange for one small
-        attribution link back to TradeMarx on your site, placed anywhere except the footer.
-      </p>
-
-      <ul class="flex flex-col sm:flex-row flex-wrap justify-center gap-x-8 gap-y-3 max-w-3xl mx-auto">
-        <li class="flex items-center gap-2 text-sm text-gray-700">
-          <span class="text-green-600">✓</span>
-          We fetch trademarks from the live registry every hour, 24/7
-        </li>
-        <li class="flex items-center gap-2 text-sm text-gray-700">
-          <span class="text-green-600">✓</span>
-          8M+ trademark records already indexed, growing daily
-        </li>
-        <li class="flex items-center gap-2 text-sm text-gray-700">
-          <span class="text-green-600">✓</span>
-          Every new journal publication ingested automatically
-        </li>
-        <li class="flex items-center gap-2 text-sm text-gray-700">
-          <span class="text-green-600">✓</span>
-          Same live data that powers trademarx.in's own search
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <div class="max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-5 gap-12">
-    <!-- Docs -->
-    <div class="lg:col-span-3">
-      <h2 class="text-xl font-semibold text-gray-900 mb-4">Endpoints</h2>
-      <div class="space-y-4 mb-10">
-        <div *ngFor="let e of endpoints" class="border border-gray-200 rounded-lg p-4">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-xs font-bold text-green-700 bg-green-100 rounded px-2 py-0.5">{{ e.method }}</span>
-            <code class="text-sm text-gray-800 break-all">{{ e.path }}</code>
-          </div>
-          <p class="text-sm text-gray-500">{{ e.description }}</p>
-        </div>
-      </div>
-
-      <h2 class="text-xl font-semibold text-gray-900 mb-4">Authentication</h2>
-      <p class="text-sm text-gray-600 mb-3">Send your key on every request as a header:</p>
-      <pre
-        class="bg-gray-900 text-gray-100 text-sm rounded-lg p-4 overflow-x-auto mb-10"
-      ><code>curl "https://admin.trademarx.in/api/public/v1/trademarks/search?name=nike&class=25" \
-  -H "X-API-Key: tmx_live_your_key_here"</code></pre>
-
-      <h2 class="text-xl font-semibold text-gray-900 mb-4">OpenAPI spec</h2>
-      <p class="text-sm text-gray-600 mb-3">
-        Machine-readable contract, generated from the running service so it can't drift from actual behaviour. Import it into Postman or
-        Insomnia, or point a generator at it to get a typed client in your language.
-      </p>
-      <pre class="bg-gray-900 text-gray-100 text-sm rounded-lg p-4 overflow-x-auto mb-10"><code>{{ specUrl }}</code></pre>
-
-      <h2 class="text-xl font-semibold text-gray-900 mb-4">Response fields</h2>
-      <p class="text-sm text-gray-600 mb-3">
-        Search and journal return arrays of records. The application-number status lookup returns one record in this shape.
-      </p>
-      <div class="overflow-x-auto mb-3">
-        <table class="w-full text-sm text-left border border-gray-200 rounded-lg">
-          <thead class="bg-gray-50 text-gray-700">
-            <tr>
-              <th class="px-3 py-2 font-medium">Field</th>
-              <th class="px-3 py-2 font-medium">Notes</th>
-            </tr>
-          </thead>
-          <tbody class="text-gray-600">
-            <tr *ngFor="let f of responseFields" class="border-t border-gray-100">
-              <td class="px-3 py-2 align-top">
-                <code class="text-gray-800 whitespace-nowrap">{{ f.field }}</code>
-              </td>
-              <td class="px-3 py-2">{{ f.notes }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="text-sm text-gray-500 mb-10">
-        Treat every field except <code>applicationNo</code>, <code>tmClass</code> and <code>url</code> as nullable — this is as-published
-        registry data, and the registry does not fill in every column for every filing.
-      </p>
-
-      <h2 class="text-xl font-semibold text-gray-900 mb-4">Limits &amp; the one condition</h2>
-      <ul class="text-sm text-gray-600 space-y-2 mb-2 list-disc pl-5">
-        <li><strong>Free tier:</strong> 200 requests/day on each of search and journal, plus 50 status lookups.</li>
-        <li><strong>Results are capped</strong> at 20 rows per page — this is a lookup/search API, not a bulk export.</li>
-        <li>
-          <strong>Pagination depth</strong> stops at <code>page=49</code> (the first 1,000 matches). Follow the <code>Link</code> header's
-          <code>rel="next"</code> and stop when it's gone; <code>X-Total-Count</code> still reports how many records matched in total.
-          Asking for a deeper page returns 400.
-        </li>
-        <li>
-          <strong>Every response tells you your quota:</strong>
-          <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code> and <code>X-RateLimit-Reset</code> (a Unix timestamp — quotas
-          roll over at midnight IST). Going over returns 429 with a <code>Retry-After</code>.
-        </li>
-        <li><strong>CORS is open</strong> — call it straight from browser JavaScript on any origin.</li>
-        <li>
-          <strong>Attribution required:</strong> add the snippet you'll receive after signup somewhere visible on your registered domain, outside
-          the site footer. We
-          check for it weekly — a missing link warns you first, then suspends the key after repeated misses.
-        </li>
-      </ul>
-    </div>
-
-    <!-- Signup / result -->
-    <div class="lg:col-span-2">
-      <div class="border border-gray-200 rounded-xl p-6 sticky top-6">
-        <ng-container *ngIf="!result()">
-          <h3 class="text-lg font-semibold text-gray-900 mb-1">Get your API key</h3>
-          <p class="text-sm text-gray-500 mb-5">Issued instantly — no email verification wait.</p>
-
-          <form (ngSubmit)="submit()" #f="ngForm" class="space-y-3">
+          <form (ngSubmit)="submit()" #f="ngForm" class="space-y-4">
             <div>
-              <label class="text-xs font-medium text-gray-700">Your name *</label>
+              <label for="developer-name" class="block text-label-md font-label-md text-ink-primary mb-1.5">Your name *</label>
               <input
+                id="developer-name" placeholder="Jane Doe"
                 type="text"
                 name="name"
                 [(ngModel)]="formData.name"
                 required
-                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full h-10 px-3 rounded-xl bg-surface-canvas border border-outline-variant text-body-md font-body-md text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container"
               />
             </div>
             <div>
-              <label class="text-xs font-medium text-gray-700">Email *</label>
+              <label for="developer-email" class="block text-label-md font-label-md text-ink-primary mb-1.5">Email *</label>
               <input
+                id="developer-email" placeholder="jane@company.com"
                 type="email"
                 name="email"
                 [(ngModel)]="formData.email"
                 required
-                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full h-10 px-3 rounded-xl bg-surface-canvas border border-outline-variant text-body-md font-body-md text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container"
               />
             </div>
             <div>
-              <label class="text-xs font-medium text-gray-700">Company (optional)</label>
+              <label for="developer-company" class="block text-label-md font-label-md text-ink-primary mb-1.5">Company (optional)</label>
               <input
+                id="developer-company" placeholder="Acme Legal Tech"
                 type="text"
                 name="companyName"
                 [(ngModel)]="formData.companyName"
-                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full h-10 px-3 rounded-xl bg-surface-canvas border border-outline-variant text-body-md font-body-md text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container"
               />
             </div>
             <div>
-              <label class="text-xs font-medium text-gray-700">Domain you'll add the attribution link to (outside the footer) *</label>
+              <label for="developer-domain" class="block text-label-md font-label-md text-ink-primary mb-1.5">Domain you'll add the attribution link to (outside the footer) *</label>
               <input
+                id="developer-domain"
                 type="text"
                 name="registeredDomain"
                 [(ngModel)]="formData.registeredDomain"
                 required
                 placeholder="yoursite.com"
-                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full h-10 px-3 rounded-xl bg-surface-canvas border border-outline-variant text-body-md font-body-md text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container"
               />
             </div>
             <div>
-              <label class="text-xs font-medium text-gray-700">What are you building? (optional)</label>
+              <label for="developer-usecase" class="block text-label-md font-label-md text-ink-primary mb-1.5">What are you building? (optional)</label>
               <textarea
+                id="developer-usecase" placeholder="Trademark monitoring dashboard, client search tool..."
                 name="useCase"
                 [(ngModel)]="formData.useCase"
-                rows="2"
-                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows="3"
+                class="w-full h-10 px-3 rounded-xl bg-surface-canvas border border-outline-variant text-body-md font-body-md text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container"
               ></textarea>
             </div>
 
             <button
               type="submit"
               [disabled]="submitting"
-              class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium rounded-md py-2.5 text-sm transition"
+              class="w-full py-2.5 px-4 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-title-md font-title-md transition-colors duration-150 disabled:opacity-60"
             >
               {{ submitting ? 'Creating key…' : 'Get my free API key' }}
             </button>
@@ -195,25 +258,25 @@
           <h3 class="text-lg font-semibold text-gray-900 mb-1">You're all set</h3>
           <p class="text-sm text-gray-500 mb-5">Save your key now — it won't be shown again.</p>
 
-          <label class="text-xs font-medium text-gray-700">Your API key</label>
+          <label class="block text-label-md font-label-md text-ink-primary mb-1.5">Your API key</label>
           <div class="flex items-stretch gap-2 mt-1 mb-5">
             <code class="flex-1 bg-gray-900 text-gray-100 text-xs rounded-md px-3 py-2.5 overflow-x-auto whitespace-nowrap">{{
               r.apiKey
             }}</code>
             <button
               (click)="copyKey()"
-              class="shrink-0 border border-gray-300 rounded-md px-3 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              class="shrink-0 border border-gray-300 rounded-md px-3 block text-label-md font-label-md text-ink-primary mb-1.5 hover:bg-gray-50"
             >
               {{ keyCopied() ? 'Copied ✓' : 'Copy' }}
             </button>
           </div>
 
-          <label class="text-xs font-medium text-gray-700">Attribution snippet — add this to {{ formData.registeredDomain }}, outside the footer</label>
+          <label class="block text-label-md font-label-md text-ink-primary mb-1.5">Attribution snippet — add this to {{ formData.registeredDomain }}, outside the footer</label>
           <div class="mt-1 mb-5">
             <pre class="bg-gray-50 border border-gray-200 text-xs rounded-md p-3 overflow-x-auto">{{ r.attributionSnippetHtml }}</pre>
             <button
               (click)="copySnippet()"
-              class="mt-2 border border-gray-300 rounded-md px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              class="mt-2 border border-gray-300 rounded-md px-3 py-1.5 block text-label-md font-label-md text-ink-primary mb-1.5 hover:bg-gray-50"
             >
               {{ snippetCopied() ? 'Copied ✓' : 'Copy snippet' }}
             </button>
@@ -221,7 +284,82 @@
 
           <p class="text-xs text-gray-500">We've also emailed this to you. Full endpoint docs are on this page above — bookmark it.</p>
         </ng-container>
-      </div>
-    </div>
-  </div>
+</div>
+</aside>
+</div>
+</main>
+<!-- Dedicated Promotional Section for ipagents -->
+<section class="max-w-7xl mx-auto px-6 pb-16 scroll-mt-24" id="ipagents">
+<div class="bg-inverse-surface text-inverse-on-surface rounded-full p-8 md:p-12 border border-outline-variant">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+<div class="lg:col-span-7 space-y-6">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container text-on-primary text-code-sm font-code-sm">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>COMPLETE TRADEMARK MANAGEMENT SOFTWARE</span>
+</div>
+<div>
+<h2 class="text-headline-md font-headline-md text-on-primary mb-2">
+              Meet <a class="ipagents-logo-link" href="https://ipagents.in"><img class="ipagents-logo" src="/assets/images/ipagents-trademarx-colors.webp" alt="IP Agents"></a>
+</h2>
+<p class="text-body-lg font-body-lg text-inverse-on-surface/90">
+              Built for IP attorneys, law firms, and brand teams who need automated registry monitoring, client-ready reporting, and zero missed deadlines.
+            </p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[20px]">menu_book</span>
+<span class="text-body-md font-body-md text-on-primary">Journal Watch</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[20px]">fiber_new</span>
+<span class="text-body-md font-body-md text-on-primary">New Filing Watch</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[20px]">gavel</span>
+<span class="text-body-md font-body-md text-on-primary">Hearing Notices</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[20px]">autorenew</span>
+<span class="text-body-md font-body-md text-on-primary">Renewal Notices</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[20px]">description</span>
+<span class="text-body-md font-body-md text-on-primary">Branded Search Reports</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[20px]">notifications_active</span>
+<span class="text-body-md font-body-md text-on-primary">Automated Status Alerts</span>
+</div>
+</div>
+</div>
+<div class="lg:col-span-5 bg-surface-canvas text-on-surface rounded-full p-6 md:p-8 border border-outline-variant">
+
+<p class="text-headline-sm font-headline-sm text-ink-primary mb-2">
+            Plans start at just ₹899/month <span class="price-qualifier">for 100 marks</span>
+          </p>
+<p class="text-body-md font-body-md text-on-surface-variant mb-6">
+            (billed annually) · 14-day free trial · Cancel anytime
+          </p>
+<div class="flex flex-col sm:flex-row gap-3">
+<a class="flex-1 text-center py-2.5 px-4 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-label-md font-label-md transition-colors duration-150" href="https://ipagents.in/">
+              Start 14-Day Free Trial
+            </a>
+<a class="flex-1 text-center py-2.5 px-4 rounded-xl bg-surface-canvas border border-outline-variant hover:border-primary text-ink-primary text-label-md font-label-md transition-colors duration-150" href="https://calendar.app.google/K33xGc8VQJ2Evyym9" target="_blank" rel="noopener noreferrer">Book a Demo Call</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="w-full bg-surface-canvas dark:bg-surface border-t border-outline-variant dark:border-outline">
+<div class="flex flex-col md:flex-row justify-between items-center w-full max-w-7xl mx-auto px-6 py-6 gap-4">
+<p class="text-body-md font-body-md text-on-surface-variant">
+         2026 Trademarx. All rights reserved.
+      </p>
+<div class="flex items-center gap-6">
+
+</div>
+</div>
+</footer>
+
 </div>

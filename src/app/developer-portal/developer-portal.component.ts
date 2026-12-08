@@ -194,6 +194,10 @@ export class DeveloperPortalComponent implements OnInit, OnDestroy {
     });
   }
 
+  copyText(text: string): void {
+    navigator.clipboard.writeText(text).then(() => this.toastr.success('Copied to clipboard.'));
+  }
+
   copySnippet(): void {
     const snippet = this.result()?.attributionSnippetHtml;
     if (!snippet) return;
