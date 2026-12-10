@@ -325,6 +325,25 @@
     color: #fff;
 }
 
+.agent-software-logo {
+    display: inline-flex;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 1.25rem;
+    border-radius: 8px;
+    background: #fff;
+
+    img {
+        display: block;
+        width: 132px;
+        height: auto;
+    }
+
+    &:focus-visible {
+        outline: 3px solid #ffc629;
+        outline-offset: 4px;
+    }
+}
+
 .agent-software-content {
     max-width: 660px;
 
