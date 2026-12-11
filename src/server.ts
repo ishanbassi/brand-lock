@@ -365,6 +365,10 @@ app.get('/robots.txt', (req, res) => {
 User-agent: *
 Allow: /
 
+User-agent: ShapBot
+Allow: /
+Crawl-delay: 5
+
 Sitemap: https://trademarx.in/sitemap.xml
 Sitemap: https://trademarx.in/sitemap-companies.xml
 `);
