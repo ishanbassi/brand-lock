@@ -38,7 +38,7 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
   homeFaqs = [
     {
       question: 'How much does trademark registration cost in India?',
-      answer: 'Our professional fee is ₹2,999. Government filing fees are additional — ₹4,500 per class for individuals, startups and MSMEs, and ₹9,000 per class for other entities.'
+      answer: 'Contact us for a free consultation about your trademark filing.'
     },
     {
       question: 'Can I use the ™ symbol before registration is complete?',
@@ -234,9 +234,7 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
         'name': 'Trademarx - Bassi & Associates',
         'description': 'Trademark registration, ISO certification, and IP legal services in India. Authorised trademark agents registered with IP India, based in Ludhiana, Punjab.',
         'url': 'https://trademarx.in',
-        'telephone': '+916239771006',
         'email': 'support@trademarx.in',
-        'priceRange': '₹₹',
         'address': {
           '@type': 'PostalAddress',
           'streetAddress': '38 Hambran Road, Near South City',

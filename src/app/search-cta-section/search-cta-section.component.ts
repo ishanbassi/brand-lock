@@ -72,16 +72,15 @@ export class SearchCtaSectionComponent implements OnInit {
   }
 
   protected onSaveSuccess(newLead: HttpResponse<ILead>): void {
-    this.toastService.info("Thank you! Your detailed trademark report will be sent to your phone within 10 minutes.");
+    this.toastService.info('Thank you! Your trademark report request has been received.');
+    this.leadForm.reset();
   }
 
   protected onSaveError(): void {
-    // Api for inheritance.
+    this.toastService.error('Could not submit your request. Please try again.');
   }
 
   protected onSaveFinalize(): void {
-    this.leadForm.reset();
-    this.resetFormValidations(this.leadForm);
     this.isSubmitting = false;
     this.loadingService.hide();
   }
@@ -100,8 +99,8 @@ export class SearchCtaSectionComponent implements OnInit {
 
   addValidationsToFormAndValidate(form: FormGroup<any>) {
     
-    form.get('phoneNumber')?.setValidators([Validators.required, Validators.pattern("[0-9]{10}"), Validators.maxLength(10)]);
-    form.get('phoneNumber')?.updateValueAndValidity();
+    form.get('email')?.setValidators([Validators.required, Validators.email]);
+    form.get('email')?.updateValueAndValidity();
   }
 
 
