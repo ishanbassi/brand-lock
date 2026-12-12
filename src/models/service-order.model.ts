@@ -26,7 +26,7 @@ export interface ServiceOrderSummary {
 export const SERVICE_CONFIG: Record<ServiceType, { name: string; price: number; description: string }> = {
   TRADEMARK_CERTIFICATE_DOWNLOAD: {
     name: 'Trademark Registration Certificate Download',
-    price: 50,
+    price: 99,
     description: 'Official trademark registration certificate PDF download'
   },
   MSME: {

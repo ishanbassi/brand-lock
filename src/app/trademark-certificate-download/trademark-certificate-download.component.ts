@@ -14,6 +14,7 @@ import { environment } from '../../environments/environment';
 import { ScriptLoaderService } from '../shared/services/script-loader.service';
 import { SeoService } from '../shared/services/seo.service';
 import { ServicePaymentService } from '../shared/services/service-payment.service';
+import { ServicePricingService } from '../shared/services/service-pricing.service';
 import {
   ICertificateDownloadStatus,
   TrademarkService,
@@ -43,7 +44,6 @@ const PAGE_TITLE =
 const PAGE_DESCRIPTION =
   'Learn how to download a trademark certificate online in India. Search by application number or trademark name, confirm registration status, and continue to the official IP India registry.';
 const CERTIFICATE_DOWNLOAD_SERVICE = 'TRADEMARK_CERTIFICATE_DOWNLOAD';
-const CERTIFICATE_DOWNLOAD_AMOUNT = 50;
 const CERTIFICATE_DOWNLOAD_TIMEOUT_MS = 60_000;
 const CERTIFICATE_REQUEST_STORAGE_KEY = 'trademarx.certificate-request';
 const CERTIFICATE_REQUEST_RETENTION_MS = 30 * 60_000;
@@ -101,6 +101,7 @@ export class TrademarkCertificateDownloadComponent
   errorMessage = '';
   isCertificateUnlockOpen = false;
   isCertificatePaymentStarting = false;
+  certificatePrice: number | null = null;
   isCertificatePaymentVerifying = false;
   isCertificateLoading = false;
   isCertificateReady = false;
@@ -144,6 +145,7 @@ export class TrademarkCertificateDownloadComponent
     private readonly meta: Meta,
     private readonly seo: SeoService,
     private readonly servicePaymentService: ServicePaymentService,
+    private readonly pricing: ServicePricingService,
     private readonly scriptLoaderService: ScriptLoaderService,
     private readonly windowRef: WindowRefService,
     private readonly toastService: ToastrService,
@@ -153,6 +155,7 @@ export class TrademarkCertificateDownloadComponent
   ) {}
 
   ngOnInit(): void {
+    this.loadCertificatePrice();
     if (this.modalMode) return;
 
     this.title.setTitle(PAGE_TITLE);
@@ -211,6 +214,13 @@ export class TrademarkCertificateDownloadComponent
       'trademark-certificate-download',
     );
     this.restoreCertificateRequest();
+  }
+
+  loadCertificatePrice(): void {
+    this.pricing.list().subscribe({
+      next: prices => { this.certificatePrice = prices.find(p => p.code === CERTIFICATE_DOWNLOAD_SERVICE)?.amountInr ?? null; },
+      error: () => { this.certificatePrice = null; },
+    });
   }
 
   ngOnDestroy(): void {
@@ -362,6 +372,7 @@ export class TrademarkCertificateDownloadComponent
     if (
       !this.selectedTrademark ||
       !this.isRegistered(this.selectedTrademark) ||
+      this.certificatePrice === null ||
       this.isCertificatePaymentStarting
     )
       return;
@@ -373,15 +384,17 @@ export class TrademarkCertificateDownloadComponent
         this.servicePaymentService
           .createServiceOrder({
             serviceType: CERTIFICATE_DOWNLOAD_SERVICE,
-            amount: CERTIFICATE_DOWNLOAD_AMOUNT,
+            amount: this.certificatePrice!,
             description: 'Official trademark registration certificate download',
           })
           .subscribe({
             next: (response) => this.openCertificateRazorpay(response.body!),
-            error: () =>
+            error: (error) => {
+              if (error.status === 409) this.loadCertificatePrice();
               this.handleCertificatePaymentFailure(
-                'Could not start the payment. Please try again.',
-              ),
+                error.status === 409 ? 'The price changed. Please review the updated price and try again.' : 'Could not start the payment. Please try again.',
+              );
+            },
           });
       })
       .catch(() =>

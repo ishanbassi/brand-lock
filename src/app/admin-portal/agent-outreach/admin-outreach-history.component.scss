@@ -1,0 +1,11 @@
+@use 'outreach';
+
+:host { display: block; }
+.history-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.history-heading h2 { font-size: 1.125rem; font-weight: 650; margin: 0 0 .3rem; }
+.history-heading p { color: #475569; font-size: .875rem; margin: 0; }
+.history-table { overflow-x: auto; background: white; border: 1px solid #dce2ed; border-radius: .75rem; }
+.history-table table { min-width: 39rem; }
+.history-table th, .history-table small { color: #475569; }
+.history-table td { overflow-wrap: anywhere; }
+.history-table small { display: block; margin: .25rem 0; font-size: .8125rem; }

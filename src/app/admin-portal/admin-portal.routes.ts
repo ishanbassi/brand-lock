@@ -52,6 +52,11 @@ export const adminPortalRoutes: Routes = [
     title: 'Payments | Admin',
   },
   {
+    path: 'service-prices',
+    loadComponent: () => import('./service-prices/admin-service-prices.component').then(m => m.AdminServicePricesComponent),
+    title: 'Service Prices | Admin',
+  },
+  {
     path: 'certificate-downloads',
     loadComponent: () => import('./certificate-downloads/admin-certificate-downloads.component').then(m => m.AdminCertificateDownloadsComponent),
     title: 'Certificate Delivery | Admin',
@@ -65,6 +70,21 @@ export const adminPortalRoutes: Routes = [
     path: 'agent-outreach',
     loadComponent: () => import('./agent-outreach/admin-agent-outreach.component').then(m => m.AdminAgentOutreachComponent),
     title: 'Agent Outreach | Admin',
+  },
+  {
+    path: 'agent-outreach/registry-updates',
+    loadComponent: () => import('./agent-outreach/admin-outreach-updates.component').then(m => m.AdminOutreachUpdatesComponent),
+    title: 'Registry & Portfolio Updates | Admin',
+  },
+  {
+    path: 'agent-outreach/launch-campaign',
+    loadComponent: () => import('./agent-outreach/admin-outreach-launch.component').then(m => m.AdminOutreachLaunchComponent),
+    title: 'Original Launch Campaign | Admin',
+  },
+  {
+    path: 'agent-outreach/campaign-email',
+    loadComponent: () => import('./agent-outreach/admin-outreach-email.component').then(m => m.AdminOutreachEmailComponent),
+    title: 'Campaign Email | Admin',
   },
   {
     path: 'iso-certificate-access',

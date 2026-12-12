@@ -19,6 +19,7 @@ import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 import { EmbedWidgetComponent } from '../embed-widget/embed-widget.component';
 import { TrademarkCertificateDownloadComponent } from '../trademark-certificate-download/trademark-certificate-download.component';
 import { SsrStatusService } from '../shared/services/ssr-status.service';
+import { ServicePricingService } from '../shared/services/service-pricing.service';
 
 /** What the "Fetch Latest Status" button is currently reporting. */
 export type RefreshUiState = 'idle' | 'fetching' | 'updated' | 'fresh' | 'busy' | 'failed';
@@ -51,6 +52,7 @@ export class TradmarkDetailComponent implements OnInit, OnDestroy {
   refreshState: RefreshUiState = 'idle';
   refreshMessage = '';
   certificatePreviewTrademark: ITrademark | null = null;
+  certificatePrice: number | null = null;
 
   private faqSchemaScript!: HTMLScriptElement;
   private refreshPollSub?: Subscription;
@@ -66,6 +68,7 @@ export class TradmarkDetailComponent implements OnInit, OnDestroy {
     private trademarkService: TrademarkService,
     private toastService: ToastrService,
     private ssrStatus: SsrStatusService,
+    private servicePricing: ServicePricingService,
     @Inject(DOCUMENT) private document: Document,
     @Inject(PLATFORM_ID) private platformId: Object,
     private dataUtils:DataUtils
@@ -81,6 +84,10 @@ export class TradmarkDetailComponent implements OnInit, OnDestroy {
     this.refreshPollSub?.unsubscribe();
   }
   ngOnInit(): void {
+    this.servicePricing.list().subscribe({
+      next: prices => { this.certificatePrice = prices.find(price => price.code === 'TRADEMARK_CERTIFICATE_DOWNLOAD')?.amountInr ?? null; },
+      error: () => { this.certificatePrice = null; },
+    });
     const url = this.route.snapshot.paramMap.get('url')!;
     this.trademarkService.findBySlug(url)
       .pipe(

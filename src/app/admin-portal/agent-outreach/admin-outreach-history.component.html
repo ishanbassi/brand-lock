@@ -1,0 +1,45 @@
+<section class="outreach-history" aria-labelledby="history-heading">
+  <div class="history-heading">
+    <div>
+      <h2 id="history-heading">Send history</h2>
+      <p>Image loads can differ from actual opens because of privacy settings and image blocking.</p>
+    </div>
+    <button class="btn-ghost" type="button" [disabled]="loading()" (click)="refresh()">Refresh history</button>
+  </div>
+  @if (failed()) {
+    <p class="alert-error" role="alert">Could not load send history. Try refreshing.</p>
+  } @else if (loading()) {
+    <p role="status">Loading send history…</p>
+  } @else if (!items().length) {
+    <p role="status">No send attempts for this campaign yet.</p>
+  } @else {
+    <div class="history-table">
+      <table class="data-table">
+        <thead>
+          <tr><th scope="col">Recipient</th><th scope="col">Email and status</th><th scope="col">Attempted (IST)</th><th scope="col">Engagement (IST)</th></tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track $index) {
+            <tr>
+              <td><strong>{{ item.agentName || item.email }}</strong>@if (item.agentName) { <small>{{ item.email }}</small> }</td>
+              <td>
+                {{ item.digestSubject || 'Original launch email' }}
+                <small>{{ statusLabel(item.status) }}</small>
+              </td>
+              <td>{{ (item.acceptedAt || item.createdAt) | date:'dd MMM yyyy, h:mm a':'+0530' }}</td>
+              <td>
+                @if (item.firstOpenedAt) { <small>Image loaded {{ item.firstOpenedAt | date:'dd MMM yyyy, h:mm a':'+0530' }}</small> }
+                @if (item.digestPreviewedAt) { <small>Preview opened {{ item.digestPreviewedAt | date:'dd MMM yyyy, h:mm a':'+0530' }}</small> }
+                @if (!item.firstOpenedAt && !item.digestPreviewedAt) { <small>No activity recorded</small> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (!failed()) {
+    <app-outreach-pagination label="Send history pages" [page]="page()" [size]="pageSize" [total]="total()"
+      [busy]="loading()" (changePage)="changePage($event)" />
+  }
+</section>

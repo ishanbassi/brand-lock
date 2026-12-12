@@ -39,13 +39,32 @@ export class BrowserPushService {
     }
     this.supported.set(true);
     this.permission.set(Notification.permission);
+    this.subscribed.set(false);
+    this.busy.set(true);
+    this.error.set(null);
 
     try {
       const registration = await navigator.serviceWorker.getRegistration('/push-worker.js');
-      this.subscribed.set(Boolean(registration && (await registration.pushManager.getSubscription())));
+      const subscription = registration && await registration.pushManager.getSubscription();
+      if (subscription && Notification.permission === 'granted') {
+        const config = await firstValueFrom(this.http.get<BrowserPushConfig>(`${this.base}/config`));
+        if (!config.enabled || !config.publicKey) {
+          this.error.set('Browser alerts are not configured for this environment yet.');
+          return;
+        }
+        const currentKey = subscription.options.applicationServerKey;
+        if (currentKey && !this.sameKey(new Uint8Array(currentKey), this.base64UrlToUint8Array(config.publicKey))) {
+          return;
+        }
+        const status = await firstValueFrom(this.http.post<{ subscribed: boolean }>(
+          `${this.base}/subscriptions/status`, this.subscriptionPayload(subscription),
+        ));
+        this.subscribed.set(status.subscribed);
+      }
     } catch {
-      // A worker can be unavailable in a private or hardened browser. Keep the settings useful.
-      this.subscribed.set(false);
+      this.error.set('Could not check whether this browser is connected. Try again.');
+    } finally {
+      this.busy.set(false);
     }
   }
 
@@ -74,9 +93,16 @@ export class BrowserPushService {
 
       const registration = await navigator.serviceWorker.register('/push-worker.js', { scope: '/' });
       await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({
+      let subscription = await registration.pushManager.getSubscription();
+      const key = this.base64UrlToUint8Array(config.publicKey);
+      const currentKey = subscription?.options.applicationServerKey;
+      if (subscription && currentKey && !this.sameKey(new Uint8Array(currentKey), key)) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+      subscription ??= await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: this.base64UrlToUint8Array(config.publicKey),
+        applicationServerKey: key,
       });
 
       await firstValueFrom(this.http.put<void>(`${this.base}/subscriptions`, this.subscriptionPayload(subscription)));
@@ -130,5 +156,9 @@ export class BrowserPushService {
     const normalized = `${value}${'='.repeat((4 - (value.length % 4)) % 4)}`.replace(/-/g, '+').replace(/_/g, '/');
     const binary = atob(normalized);
     return Uint8Array.from(binary, character => character.charCodeAt(0));
+  }
+
+  private sameKey(left: Uint8Array, right: Uint8Array): boolean {
+    return left.length === right.length && left.every((value, index) => value === right[index]);
   }
 }

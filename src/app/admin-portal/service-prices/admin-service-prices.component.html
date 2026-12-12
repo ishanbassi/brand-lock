@@ -1,0 +1,12 @@
+<main class="pricing-page">
+  <div class="heading"><span class="eyebrow">PRICING</span><h1>Service prices</h1><p>Set one-time prices for customer services. Changes apply to new orders; existing orders keep their original price.</p></div>
+  <p class="feedback success" *ngIf="message()" role="status">{{ message() }}</p>
+  <p class="feedback error" *ngIf="error()" role="alert">{{ error() }}</p>
+  <div class="panel">
+    <p *ngIf="loading()" class="loading">Loading prices…</p>
+    <div class="price-row" *ngFor="let price of prices()">
+      <div class="service"><strong>{{ price.name }}</strong><span>One-time payment · INR</span></div>
+      <div class="controls"><label [for]="price.code">Price</label><div class="input"><span>₹</span><input [id]="price.code" type="number" min="1" max="1000000" step="1" [(ngModel)]="amounts[price.code]" /></div><button type="button" (click)="save(price)" [disabled]="saving() !== null || amounts[price.code] === price.amountInr">{{ saving() === price.code ? 'Saving…' : 'Save' }}</button></div>
+    </div>
+  </div>
+</main>

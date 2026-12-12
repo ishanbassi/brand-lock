@@ -7,6 +7,7 @@ import { ScriptLoaderService } from '../shared/services/script-loader.service';
 import { SessionStorageService } from '../shared/services/session-storage.service';
 import { LoadingService } from '../common/loading.service';
 import { ServicePaymentService } from '../shared/services/service-payment.service';
+import { ServicePricingService } from '../shared/services/service-pricing.service';
 import { GoogleConversionTrackingService } from '../shared/services/google-conversion-tracking.service';
 import { SERVICE_CONFIG, ServiceType } from '../../models/service-order.model';
 import { CreateOrderResponse } from '../../models/create-order-response.model';
@@ -34,6 +35,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
 
   createOrderResponse?: CreateOrderResponse;
   paymentSuccess = false;
+  certificatePriceLoading = false;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -44,6 +46,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
     private readonly sessionStorageService: SessionStorageService,
     private readonly loadingService: LoadingService,
     private readonly servicePaymentService: ServicePaymentService,
+    private readonly servicePricing: ServicePricingService,
     private readonly googleConversionTrackingService: GoogleConversionTrackingService,
     private readonly localstorageService: LocalStorageService,
     private readonly authservice: AuthService,
@@ -63,7 +66,8 @@ export class ServiceCheckoutPageComponent implements OnInit {
         return;
       }
 
-      this.serviceConfig = SERVICE_CONFIG[this.serviceType];
+      this.serviceConfig = { ...SERVICE_CONFIG[this.serviceType] };
+      if (this.serviceType === 'TRADEMARK_CERTIFICATE_DOWNLOAD') this.loadCertificatePrice();
 
       const lead = this.sessionStorageService.getObject('lead');
       if (lead) {
@@ -76,7 +80,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
   }
 
   initiatePayment() {
-    if (!this.serviceType || !this.serviceConfig) return;
+    if (!this.serviceType || !this.serviceConfig || this.certificatePriceLoading) return;
 
     this.loadingService.show();
     this.servicePaymentService.createServiceOrder({
@@ -91,10 +95,27 @@ export class ServiceCheckoutPageComponent implements OnInit {
         this.loadingService.hide();
         this.openRazorpay(this.createOrderResponse);
       },
-      error: () => {
+      error: (error) => {
         this.loadingService.hide();
-        this.toastService.error('Failed to initiate payment. Please try again.');
+        if (error.status === 409 && this.serviceType === 'TRADEMARK_CERTIFICATE_DOWNLOAD') {
+          this.loadCertificatePrice();
+          this.toastService.error('The price changed. Please review the updated price and try again.');
+        } else this.toastService.error('Failed to initiate payment. Please try again.');
       }
+    });
+  }
+
+  private loadCertificatePrice(): void {
+    this.certificatePriceLoading = true;
+    this.servicePricing.list().subscribe({
+      next: prices => {
+        const price = prices.find(p => p.code === 'TRADEMARK_CERTIFICATE_DOWNLOAD');
+        if (price && this.serviceType === 'TRADEMARK_CERTIFICATE_DOWNLOAD' && this.serviceConfig) {
+          this.serviceConfig.price = price.amountInr;
+          this.certificatePriceLoading = false;
+        } else this.toastService.error('Could not load the certificate price. Please refresh the page.');
+      },
+      error: () => this.toastService.error('Could not load the certificate price. Please refresh the page.'),
     });
   }
 

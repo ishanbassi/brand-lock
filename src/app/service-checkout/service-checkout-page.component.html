@@ -18,7 +18,8 @@
 </div>
 
 <!-- Checkout -->
-<div class="checkout-wrapper" *ngIf="!paymentSuccess && serviceConfig">
+<p *ngIf="!paymentSuccess && certificatePriceLoading">Loading service price…</p>
+<div class="checkout-wrapper" *ngIf="!paymentSuccess && serviceConfig && !certificatePriceLoading">
   <div class="container">
     <div class="checkout-grid">
 

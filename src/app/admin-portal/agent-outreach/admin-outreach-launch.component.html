@@ -1,0 +1,46 @@
+<div class="admin-page outreach-page">
+  <a class="back-link" routerLink="/admin-portal/agent-outreach">Agent outreach</a>
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Original launch campaign</h1>
+      <p class="page-sub">The one-time introduction to the trademark portfolio software.</p>
+    </div>
+    <a class="btn-ghost" routerLink="/admin-portal/agent-outreach/campaign-email">Preview campaign email</a>
+  </header>
+
+  <section class="campaign-status" aria-labelledby="campaign-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="campaign-heading">Campaign progress</h2>
+        @if (campaign(); as status) {
+          <p>{{ status.completed ? 'Complete' : status.enabled ? 'Scheduled from 10 am to 5 pm India time. Registry and portfolio updates take priority when enabled.' : 'Sending paused' }}</p>
+        }
+      </div>
+      <button type="button" class="btn-ghost" [disabled]="busy()" (click)="refresh()">Refresh progress</button>
+    </div>
+    @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+    @if (campaign(); as status) {
+      <dl class="campaign-stats">
+        <div><dt>Accepted by mail server</dt><dd>{{ status.sent }}</dd></div>
+        <div><dt>Eligible records remaining</dt><dd>{{ status.remaining }}</dd></div>
+        <div><dt>Attempts today</dt><dd>{{ status.today }} / 50</dd></div>
+        <div><dt>Attempts needing review</dt><dd>{{ status.needsReview }}</dd></div>
+      </dl>
+      @if (!status.completed) {
+        <button type="button" class="btn-ghost" [disabled]="busy()" (click)="setEnabled(!status.enabled)">
+          {{ status.enabled ? 'Pause sending' : 'Enable sending' }}
+        </button>
+      }
+      @if (busy()) { <p role="status">Updating campaign progress…</p> }
+      @if (status.completed && status.notificationState === 'UNKNOWN') {
+        <p role="alert">The completion notification could not be confirmed. Check the mail server.</p>
+      }
+      @if (status.completed && status.notificationState === 'PENDING') {
+        <p>The admin completion notification is pending.</p>
+      }
+    } @else if (!error()) { <p role="status">Loading campaign progress…</p> }
+    <p class="campaign-note">The scheduler contacts each eligible email address once and skips agents with active plans. Attempts with uncertain delivery require review.</p>
+  </section>
+
+  <app-admin-outreach-history campaign="LAUNCH" />
+</div>

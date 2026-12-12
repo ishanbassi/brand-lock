@@ -1,98 +1,210 @@
-<section class="campaign" aria-labelledby="updates-heading">
-  <div class="heading">
+<div class="admin-page outreach-page">
+  <a class="back-link" routerLink="/admin-portal/agent-outreach">Agent outreach</a>
+  <header class="page-header">
     <div>
-      <h2 id="updates-heading">IP Mitra outreach</h2>
-      <p>Send separate registry and portfolio emails to eligible contacts.</p>
+      <h1 class="page-title">Registry &amp; portfolio updates</h1>
+      <p class="page-sub">Manage registry emails and personalized alerts for IP Mitra contacts.</p>
     </div>
-    @if (status(); as metrics) {
-      <button type="button" class="action" [disabled]="busyStatus()" (click)="setEnabled(!metrics.enabled)">
-        {{ metrics.enabled ? 'Pause sending' : 'Enable sending' }}
-      </button>
-    }
-  </div>
-  @if (statusError()) { <p role="alert">{{ statusError() }}</p> }
-  @if (status(); as metrics) {
-    <p>{{ metrics.enabled ? 'Sending is enabled.' : 'Sending is paused. Review samples before enabling.' }}</p>
-    <dl class="metrics">
-      <div><dt>Accepted by SMTP</dt><dd>{{ metrics.accepted }}</dd></div>
-      <div><dt>Delivery review</dt><dd>{{ metrics.needsReview }}</dd></div>
-      <div><dt>Previews opened</dt><dd>{{ metrics.previewLoads }}</dd></div>
-      <div><dt>Opt-outs</dt><dd>{{ metrics.optOuts }}</dd></div>
-      <div><dt>Attributed registrations</dt><dd>{{ metrics.registrations }}</dd></div>
-      @if (metrics.accepted) {
-        <div><dt>Registrations per accepted email</dt><dd>{{ metrics.registrations / metrics.accepted | percent:'1.0-1' }}</dd></div>
+  </header>
+
+  <nav class="subnav" aria-label="Registry and portfolio updates">
+    <a routerLink="." [queryParams]="{ view: null, historyPage: null }" queryParamsHandling="merge"
+      [attr.aria-current]="activeView() === 'reviews' ? 'page' : null">Portfolio reviews</a>
+    <a routerLink="." [queryParams]="{ view: 'history' }" queryParamsHandling="merge"
+      [attr.aria-current]="activeView() === 'history' ? 'page' : null">Send history</a>
+    <a routerLink="." [queryParams]="{ view: 'settings', historyPage: null }" queryParamsHandling="merge"
+      [attr.aria-current]="activeView() === 'settings' ? 'page' : null">Sending settings</a>
+  </nav>
+
+  @if (activeView() === 'history') {
+    <app-admin-outreach-history campaign="UPDATES" />
+  } @else if (activeView() === 'settings') {
+    <section aria-labelledby="sending-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="sending-heading">Sending settings</h2>
+          @if (status(); as metrics) { <p>{{ metrics.enabled ? 'Automatic sending enabled' : 'Automatic sending paused' }}</p> }
+        </div>
+        @if (status(); as metrics) {
+          <button type="button" class="btn-ghost" [disabled]="busyStatus()" (click)="setEnabled(!metrics.enabled)">
+            {{ metrics.enabled ? 'Pause sending' : 'Enable sending' }}
+          </button>
+        }
+      </div>
+      @if (statusError()) {
+        <p class="alert-error" role="alert">{{ statusError() }}</p>
+        <button type="button" class="btn-ghost" (click)="loadStatus()">Refresh sending status</button>
       }
-    </dl>
-  }
-
-  <h3>Review portfolio matches</h3>
-  <form class="search" (submit)="$event.preventDefault(); searchContacts(contactSearch.value)">
-    <label>IP Mitra contact <input #contactSearch type="search" placeholder="Name, code or email"></label>
-    <button type="submit" class="action">Search</button>
-  </form>
-  @if (directoryMessage()) { <p role="status">{{ directoryMessage() }}</p> }
-  @if (busyContacts()) { <p role="status">Loading contacts…</p> }
-  <ul class="contacts">
-    @for (contact of contacts(); track contact.id) {
-      <li>
-        <button type="button" [attr.aria-pressed]="review()?.agentId === contact.id" (click)="openContact(contact)">
-          <strong>{{ contact.name || 'IP Mitra contact' }}</strong>
-          <span>{{ contact.code }} · {{ contact.email }}</span>
-        </button>
-      </li>
-    }
-  </ul>
-  @if (page() > 0 || moreContacts()) {
-    <nav class="actions" aria-label="IP Mitra contacts pages">
-      <button type="button" class="action" [disabled]="page() === 0 || busyContacts()" (click)="loadContacts(page() - 1)">Previous</button>
-      <button type="button" class="action" [disabled]="!moreContacts() || busyContacts()" (click)="loadContacts(page() + 1)">Next</button>
-    </nav>
-  }
-</section>
-
-@if (review(); as match) {
-  <section class="campaign" aria-labelledby="variants-heading">
-    <h3 id="variants-heading">{{ match.name }} · {{ match.code }}</h3>
-    @if (match.sharedMailbox) {
-      <p>This mailbox is shared by multiple IP Mitra contacts. It is eligible for registry-wide emails.</p>
-    } @else {
-      <form class="search" (submit)="$event.preventDefault(); searchVariants(variantSearch.value)">
-        <label>Registry variant <input #variantSearch type="search" placeholder="Published agent name"></label>
-        <button type="submit" class="action" [disabled]="busyReview()">Find variants</button>
-      </form>
-      @if (match.candidates.length || selected().length) {
-        <fieldset>
-          <legend>Variants included in this portfolio</legend>
-          @for (candidate of visibleCandidates(match); track candidate.variant.nameNormalized + '|' + (candidate.variant.addressKey ?? '')) {
-            <label class="candidate">
-              <input type="checkbox" [checked]="isSelected(candidate.variant)" [disabled]="busyReview()" (change)="toggleVariant(candidate.variant)">
-              <span><strong>{{ candidate.displayName }}</strong> · {{ candidate.evidence }}
-                @if (candidate.address) { <small>{{ candidate.address }}</small> }
-              </span>
-            </label>
+      @if (busyStatus()) { <p role="status">{{ status() ? 'Updating sending status…' : 'Loading sending status…' }}</p> }
+      @if (status(); as metrics) {
+        <dl class="metrics">
+          <div><dt>Accepted by mail server</dt><dd>{{ metrics.accepted }}</dd></div>
+          <div><dt>Delivery needs review</dt><dd>{{ metrics.needsReview }}</dd></div>
+          <div><dt>Previews opened</dt><dd>{{ metrics.previewLoads }}</dd></div>
+          <div><dt>Opt-outs</dt><dd>{{ metrics.optOuts }}</dd></div>
+          <div><dt>Attributed registrations</dt><dd>{{ metrics.registrations }}</dd></div>
+          @if (metrics.accepted) {
+            <div><dt>Registrations per accepted email</dt><dd>{{ metrics.registrations / metrics.accepted | percent:'1.0-1' }}</dd></div>
           }
-        </fieldset>
-      } @else {
-        <p>No registry variants found.</p>
+        </dl>
       }
-      <button type="button" class="action" [disabled]="busyReview()" (click)="saveVariants()">
-        {{ selected().length ? 'Save reviewed variants (' + selected().length + ')' : 'Use registry-wide emails' }}
-      </button>
+    </section>
+  } @else if (contactId() !== null) {
+    <section class="review" aria-labelledby="review-heading">
+      <a class="back-link" routerLink="." [queryParams]="{ contact: null }" queryParamsHandling="merge">Back to contacts</a>
+      <div class="section-heading">
+        <div>
+          <h2 id="review-heading" #reviewHeading tabindex="-1">{{ review()?.name || 'Portfolio review' }}</h2>
+          @if (review(); as match) {
+            <p>{{ match.code ? match.code + ' · ' : '' }}{{ match.email }}</p>
+          }
+        </div>
+        @if (review(); as match) {
+          @if (match.sharedMailbox) {
+            <span class="badge badge--muted">Shared mailbox</span>
+          } @else if (match.reviewed) {
+            <span class="badge" [class.badge--success]="match.confirmed.length" [class.badge--muted]="!match.confirmed.length">
+              {{ match.confirmed.length ? 'Reviewed' : 'General updates only' }}
+            </span>
+          } @else if (match.confirmed.length) {
+            <span class="badge badge--info">Automatically matched</span>
+          } @else {
+            <span class="badge badge--muted">Needs review</span>
+          }
+        }
+      </div>
+
+      @if (review(); as match) {
+        @if (match.sharedMailbox) {
+          <p class="review-note">Several contacts share this email address. It can receive general registry updates about new filings and journals. Portfolio alerts are disabled for shared mailboxes.</p>
+        } @else {
+          @if (selectedRows().length) {
+            <fieldset class="variant-group">
+              <legend>Portfolio selections</legend>
+              @for (candidate of selectedRows(); track key(candidate.variant)) {
+                <ng-container [ngTemplateOutlet]="variantRow" [ngTemplateOutletContext]="{ $implicit: candidate }" />
+              }
+            </fieldset>
+          }
+          <fieldset class="variant-group">
+            <legend>{{ variantQuery() ? 'Search results' : 'Suggested registry matches' }}</legend>
+            <form class="search" (submit)="$event.preventDefault(); searchVariants(variantSearch.value)">
+              <label>Published agent name
+                <input #variantSearch class="filter-input" type="search" maxlength="200" [value]="variantQuery()"
+                  placeholder="Name or phrase" [disabled]="busySave()">
+              </label>
+              <button type="submit" class="btn-ghost" [disabled]="busyReview() || busySave()">Find variants</button>
+              @if (variantQuery()) {
+                <button type="button" class="btn-ghost" [disabled]="busyReview() || busySave()" (click)="searchVariants('')">Show suggestions</button>
+              }
+            </form>
+            @if (busyReview()) {
+              <p role="status">Looking up registry matches…</p>
+            } @else {
+              @for (candidate of visibleSuggestions(); track key(candidate.variant)) {
+                <ng-container [ngTemplateOutlet]="variantRow" [ngTemplateOutletContext]="{ $implicit: candidate }" />
+              } @empty {
+                <p class="review-note">{{ variantQuery() ? 'No additional variants found. Try the full published name or a more distinctive phrase.' : 'No additional full-name matches. Search for alternate published names above.' }}</p>
+              }
+              @if (match.moreCandidates) { <p class="review-note">Showing the best 40 matches. Use a more specific published name to narrow the results.</p> }
+              <app-outreach-pagination label="Registry match pages" [page]="candidatePage()" [size]="candidatePageSize"
+                [total]="suggestions().length" (changePage)="candidatePage.set($event)" />
+            }
+          </fieldset>
+
+          <div class="save-area">
+            <button type="button" class="btn-ghost save-button"
+              [disabled]="busyReview() || busySave() || selectedCount() > 30 || (match.reviewed && !hasChanges())" (click)="saveVariants()">
+              {{ busySave() ? 'Saving review…' : selectedCount() ? 'Save portfolio review' : 'Save without portfolio alerts' }}
+            </button>
+            <div class="save-copy">
+              <strong>{{ selectedCount() }} {{ selectedCount() === 1 ? 'variant' : 'variants' }} selected</strong>
+              @if (selectedCount() > 30) {
+                <span>Select up to 30 variants to save this review.</span>
+              } @else if (!selectedCount()) {
+                <span>An empty portfolio keeps general registry updates about new filings and journals eligible. It disables conflict, renewal, and hearing alerts for this contact.</span>
+              }
+            </div>
+          </div>
+        }
+        @if (reviewMessage()) { <p class="review-feedback" role="status">{{ reviewMessage() }}</p> }
+        @if (reviewError()) { <p class="alert-error" role="alert">{{ reviewError() }}</p> }
+
+        <details class="email-sample">
+          <summary>Email preview for this contact</summary>
+          <form class="search" (submit)="$event.preventDefault(); showSample(topic.value)">
+            <label>Update type
+              <select #topic class="filter-select">
+                @for (entry of topics; track entry.key) {
+                  @if (!entry.personalized || match.confirmed.length) { <option [value]="entry.key">{{ entry.label }}</option> }
+                }
+              </select>
+            </label>
+            <button type="submit" class="btn-ghost" [disabled]="busySample() || busySave()">Preview email</button>
+          </form>
+          @if (busySample()) { <p role="status">Loading email preview…</p> }
+          @if (sampleMessage()) { <p role="status">{{ sampleMessage() }}</p> }
+          @if (sample(); as email) {
+            <h3>{{ email.subject }}</h3>
+            <iframe class="email-preview" title="Contact update email preview" [src]="email.url" sandbox></iframe>
+          }
+        </details>
+      } @else if (reviewError()) {
+        <p class="alert-error" role="alert">{{ reviewError() }}</p>
+        <button type="button" class="btn-ghost" (click)="searchVariants('')">Try again</button>
+      } @else {
+        <p role="status">Loading portfolio review…</p>
+      }
+    </section>
+  } @else {
+    <section aria-labelledby="directory-heading">
+      <div class="section-heading"><h2 id="directory-heading" #contactHeading tabindex="-1">Contact directory</h2></div>
+      <form class="search" (submit)="$event.preventDefault(); searchContacts(contactSearch.value)">
+        <label>Search IP Mitra contacts
+          <input #contactSearch class="filter-input" type="search" maxlength="200" [value]="query()" placeholder="Name, attorney code, or email">
+        </label>
+        <button type="submit" class="btn-ghost">Search</button>
+        @if (query()) { <button type="button" class="btn-ghost" (click)="searchContacts('')">Clear search</button> }
+      </form>
+      @if (directoryError()) {
+        <p class="alert-error" role="alert">{{ directoryError() }}</p>
+        <button type="button" class="btn-ghost" (click)="loadContacts()">Try again</button>
+      } @else if (busyContacts()) {
+        <p role="status">Loading contacts…</p>
+      } @else if (!contacts().length) {
+        <p role="status">{{ query() ? 'No contacts match this search.' : 'No IP Mitra contacts are available.' }}</p>
+      } @else {
+        <ul class="contacts">
+          @for (contact of contacts(); track contact.id) {
+            <li>
+              <a routerLink="." [queryParams]="{ contact: contact.id }" queryParamsHandling="merge">
+                <strong>{{ contact.name || 'Unnamed contact' }}</strong>
+                <span>{{ contact.code ? contact.code + ' · ' : '' }}{{ contact.email }}</span>
+                <span class="contact-action">Review portfolio</span>
+              </a>
+            </li>
+          }
+        </ul>
+        <app-outreach-pagination label="Contact pages" [page]="page()" [size]="pageSize" [total]="total()" (changePage)="changePage($event)" />
+      }
+    </section>
+  }
+
+</div>
+
+<ng-template #variantRow let-candidate>
+  <label class="candidate">
+    <input type="checkbox" [checked]="isSelected(candidate.variant)"
+      [disabled]="busyReview() || busySave()" (change)="toggleVariant(candidate.variant)">
+    <span class="variant-details">
+      <strong>{{ candidate.displayName }}</strong>
+      @if (candidate.address) { <span>{{ candidate.address }}</span> }
+      <small>{{ candidate.evidence }}{{ candidate.evidence && candidate.markCount ? ' · ' : '' }}{{ candidate.markCount ? (candidate.markCount + (candidate.markCount === 1 ? ' mark' : ' marks')) : '' }}</small>
+    </span>
+    @if (includedLabel(candidate.variant); as label) {
+      <span class="badge" [class.badge--success]="label === 'Reviewed and included'"
+        [class.badge--info]="label === 'Included by attorney code'"
+        [class.badge--warning]="label === 'Removal pending' || label === 'Addition pending'">{{ label }}</span>
     }
-    <form class="search" (submit)="$event.preventDefault(); showSample(topic.value)">
-      <label>Email sample
-        <select #topic>
-          @for (entry of topics; track entry.key) { <option [value]="entry.key">{{ entry.label }}</option> }
-        </select>
-      </label>
-      <button type="submit" class="action" [disabled]="busyReview()">Preview email</button>
-    </form>
-    @if (sample(); as email) {
-      <h4>{{ email.subject }}</h4>
-      <iframe title="Outreach email preview" [src]="email.url" sandbox></iframe>
-    }
-  </section>
-}
-@if (busyReview() || reviewMessage()) {
-  <p role="status">{{ busyReview() ? 'Loading…' : reviewMessage() }}</p>
-}
+  </label>
+</ng-template>

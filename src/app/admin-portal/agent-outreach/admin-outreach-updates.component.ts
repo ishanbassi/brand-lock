@@ -1,8 +1,13 @@
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet, PercentPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { distinctUntilChanged, map } from 'rxjs';
 import { ApplicationConfigService } from '../../core/config/application-config.service';
+import { AdminOutreachHistoryComponent } from './admin-outreach-history.component';
+import { OutreachPaginationComponent } from './outreach-pagination.component';
 
 interface OutreachStatus {
   enabled: boolean;
@@ -22,181 +27,309 @@ interface Review {
   code: string;
   email: string;
   sharedMailbox: boolean;
+  reviewed: boolean;
   confirmed: Variant[];
   candidates: Candidate[];
+  moreCandidates: boolean;
+}
+
+function variantKey(variant: Variant): string {
+  return JSON.stringify([variant.nameNormalized, variant.addressKey]);
 }
 
 @Component({
   selector: 'app-admin-outreach-updates',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgTemplateOutlet, PercentPipe, RouterLink, AdminOutreachHistoryComponent, OutreachPaginationComponent],
   templateUrl: './admin-outreach-updates.component.html',
   styleUrl: './admin-outreach-updates.component.scss',
 })
 export class AdminOutreachUpdatesComponent {
   private readonly http = inject(HttpClient);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly root = inject(ApplicationConfigService).getEndpointFor('api/admin/agent-outreach/digest');
+  private readonly reviewHeading = viewChild<ElementRef<HTMLElement>>('reviewHeading');
+  private readonly contactHeading = viewChild<ElementRef<HTMLElement>>('contactHeading');
   private reviewVersion = 0;
-  private pageVersion = 0;
-  private search = '';
-  private selectedContact: number | null = null;
-  readonly pageSize = 20;
-  readonly status = signal<OutreachStatus | null>(null);
-  readonly contacts = signal<Contact[]>([]);
-  readonly page = signal(0);
-  readonly moreContacts = signal(false);
-  readonly review = signal<Review | null>(null);
-  readonly selected = signal<Variant[]>([]);
-  readonly statusError = signal('');
-  readonly directoryMessage = signal('');
-  readonly reviewMessage = signal('');
-  readonly busyStatus = signal(false);
-  readonly busyReview = signal(false);
-  readonly busyContacts = signal(false);
-  readonly sample = signal<{ subject: string; url: SafeResourceUrl } | null>(null);
-  readonly topics = [
-    { key: 'NEW_FILINGS', label: 'New filings' },
-    { key: 'NEW_JOURNAL', label: 'New journal issue' },
-    { key: 'CONFLICTS', label: 'Potential conflicts' },
-    { key: 'RENEWALS', label: 'Upcoming renewals' },
-    { key: 'HEARINGS', label: 'Upcoming hearings' },
+  private directoryVersion = 0;
+  private sampleVersion = 0;
+  private readonly knownCandidates = new Map<string, Candidate>();
+  private readonly selected = signal<Variant[]>([]);
+  private readonly savedKeys = computed(() => new Set(this.review()?.confirmed.map(variantKey)));
+  private readonly selectedKeys = computed(() => new Set(this.selected().map(variantKey)));
+  protected readonly pageSize = 20;
+  protected readonly candidatePageSize = 8;
+  protected readonly status = signal<OutreachStatus | null>(null);
+  protected readonly contacts = signal<Contact[]>([]);
+  protected readonly contactId = signal<number | null>(null);
+  protected readonly activeView = signal<'reviews' | 'history' | 'settings'>('reviews');
+  protected readonly page = signal(1);
+  protected readonly total = signal(0);
+  protected readonly query = signal('');
+  protected readonly variantQuery = signal('');
+  protected readonly review = signal<Review | null>(null);
+  protected readonly candidatePage = signal(1);
+  protected readonly statusError = signal('');
+  protected readonly directoryError = signal('');
+  protected readonly reviewError = signal('');
+  protected readonly reviewMessage = signal('');
+  protected readonly sampleMessage = signal('');
+  protected readonly busyStatus = signal(false);
+  protected readonly busyReview = signal(false);
+  protected readonly busySave = signal(false);
+  protected readonly busyContacts = signal(false);
+  protected readonly busySample = signal(false);
+  protected readonly sample = signal<{ subject: string; url: SafeResourceUrl } | null>(null);
+  protected readonly selectedCount = computed(() => this.selected().length);
+  protected readonly hasChanges = computed(() =>
+    this.selectedCount() !== this.savedKeys().size || this.selected().some(variant => !this.savedKeys().has(variantKey(variant))),
+  );
+  protected readonly suggestions = computed(() =>
+    this.review()?.candidates.filter(candidate => !this.savedKeys().has(variantKey(candidate.variant))) ?? [],
+  );
+  protected readonly selectedRows = computed(() => {
+    const currentKeys = new Set(this.suggestions().map(candidate => variantKey(candidate.variant)));
+    const keys = new Set([...this.savedKeys(), ...[...this.selectedKeys()].filter(key => !currentKeys.has(key))]);
+    return [...keys].map(key => this.knownCandidates.get(key)).filter(candidate => candidate !== undefined);
+  });
+  protected readonly visibleSuggestions = computed(() => {
+    const start = (this.candidatePage() - 1) * this.candidatePageSize;
+    return this.suggestions().slice(start, start + this.candidatePageSize);
+  });
+  protected readonly topics = [
+    { key: 'NEW_FILINGS', label: 'New filings', personalized: false },
+    { key: 'NEW_JOURNAL', label: 'New journal issue', personalized: false },
+    { key: 'CONFLICTS', label: 'Potential conflicts', personalized: true },
+    { key: 'RENEWALS', label: 'Upcoming renewals', personalized: true },
+    { key: 'HEARINGS', label: 'Upcoming hearings', personalized: true },
   ];
 
   constructor() {
-    this.http.get<OutreachStatus>(`${this.root}/status`).subscribe({
-      next: status => this.status.set(status),
-      error: () => this.statusError.set('Could not load the campaign status.'),
+    this.route.queryParamMap.pipe(
+      map(params => {
+        const id = Number(params.get('contact'));
+        const page = Math.floor(Number(params.get('page'))) || 1;
+        const view = params.get('view');
+        return {
+          view: view === 'history' || view === 'settings' ? view : 'reviews',
+          id: Number.isSafeInteger(id) && id > 0 ? id : null,
+          page: Math.max(1, Math.min(1_000_001, page)),
+          query: (params.get('q') ?? '').trim().slice(0, 200),
+        } as const;
+      }),
+      distinctUntilChanged((a, b) => a.view === b.view && a.id === b.id && a.page === b.page && a.query === b.query),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(state => {
+      const id = state.view === 'reviews' ? state.id : null;
+      const wasReviewing = this.contactId() !== null;
+      const changedContact = this.contactId() !== id;
+      this.activeView.set(state.view);
+      this.contactId.set(id);
+      this.page.set(state.page);
+      this.query.set(state.query);
+      if (changedContact) this.resetReview();
+      if (state.view === 'settings' && !this.status() && !this.busyStatus()) this.loadStatus();
+      if (state.view !== 'reviews') return;
+      if (id === null) {
+        this.loadContacts();
+        if (wasReviewing) afterNextRender(() => this.contactHeading()?.nativeElement.focus(), { injector: this.injector });
+      } else if (changedContact) {
+        this.searchVariants('');
+        afterNextRender(() => this.reviewHeading()?.nativeElement.focus(), { injector: this.injector });
+      }
     });
-    this.loadContacts(0);
   }
 
-  setEnabled(enabled: boolean): void {
-    if (this.busyStatus()) return;
+  protected loadStatus(): void {
     this.busyStatus.set(true);
     this.statusError.set('');
-    this.http.put<OutreachStatus>(`${this.root}/settings`, { enabled }).subscribe({
+    this.http.get<OutreachStatus>(`${this.root}/status`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: status => { this.status.set(status); this.busyStatus.set(false); },
+      error: () => { this.statusError.set('Could not load the campaign status.'); this.busyStatus.set(false); },
+    });
+  }
+
+  protected setEnabled(enabled: boolean): void {
+    this.busyStatus.set(true);
+    this.statusError.set('');
+    this.http.put<OutreachStatus>(`${this.root}/settings`, { enabled }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: status => { this.status.set(status); this.busyStatus.set(false); },
       error: () => { this.statusError.set('Could not save the sending setting.'); this.busyStatus.set(false); },
     });
   }
 
-  searchContacts(term: string): void {
-    this.search = term.trim();
-    this.loadContacts(0);
+  protected searchContacts(term: string): void {
+    const query = term.trim();
+    if (query === this.query() && this.page() === 1) { this.loadContacts(); return; }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: query || null, page: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  loadContacts(page: number): void {
-    const version = ++this.pageVersion;
+  protected changePage(page: number, replaceUrl = false): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: page > 1 ? page : null },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
+
+  protected loadContacts(): void {
+    const version = ++this.directoryVersion;
+    const page = this.page();
     this.busyContacts.set(true);
-    this.directoryMessage.set('');
-    this.http.get<Contact[]>(`${this.root}/contacts`, { params: { page, search: this.search } }).subscribe({
-      next: contacts => {
-        if (version !== this.pageVersion) return;
-        this.page.set(page);
+    this.directoryError.set('');
+    this.http.get<Contact[]>(`${this.root}/contacts`, {
+      params: { page: page - 1, search: this.query() },
+      observe: 'response',
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        if (version !== this.directoryVersion) return;
+        const contacts = response.body ?? [];
+        const total = Number(response.headers.get('X-Total-Count') ?? ((page - 1) * this.pageSize + contacts.length));
+        const last = Math.max(1, Math.ceil(total / this.pageSize));
+        if (page > last) { this.changePage(last, true); return; }
         this.contacts.set(contacts.slice(0, this.pageSize));
-        this.moreContacts.set(contacts.length > this.pageSize);
+        this.total.set(total);
         this.busyContacts.set(false);
-        if (!contacts.length) this.directoryMessage.set('No IP Mitra contacts found.');
       },
       error: () => {
-        if (version !== this.pageVersion) return;
-        this.directoryMessage.set('Could not load IP Mitra contacts.');
+        if (version !== this.directoryVersion) return;
+        this.directoryError.set('Could not load the contact directory.');
         this.busyContacts.set(false);
       },
     });
   }
 
-  openContact(contact: Contact): void {
-    this.selectedContact = contact.id;
-    this.review.set(null);
-    this.selected.set([]);
-    this.sample.set(null);
-    this.searchVariants('');
-  }
-
-  searchVariants(search: string): void {
-    if (this.selectedContact === null) return;
+  protected searchVariants(term: string): void {
+    const id = this.contactId();
+    if (id === null) return;
     const version = ++this.reviewVersion;
-    const hasSelection = this.review() !== null;
+    const firstLoad = this.review() === null;
     this.busyReview.set(true);
+    this.reviewError.set('');
     this.reviewMessage.set('');
-    this.http.get<Review>(`${this.root}/contacts/${this.selectedContact}`, { params: { search: search.trim() } }).subscribe({
+    this.http.get<Review>(`${this.root}/contacts/${id}`, {
+      params: { search: term.trim() },
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: review => {
         if (version !== this.reviewVersion) return;
-        this.review.set(review);
-        if (!hasSelection) this.selected.set(review.confirmed);
+        this.setReview(review, firstLoad);
+        this.variantQuery.set(term.trim());
         this.busyReview.set(false);
       },
-      error: () => this.reviewFailure(version, 'Could not find registry variants.'),
+      error: (error: HttpErrorResponse) => {
+        if (version !== this.reviewVersion) return;
+        this.reviewError.set(error.status === 404 ? 'This contact is no longer available.' : 'Could not load registry matches. Try again.');
+        this.busyReview.set(false);
+      },
     });
   }
 
-  isSelected(variant: Variant): boolean {
-    return this.selected().some(value => this.sameVariant(value, variant));
+  protected key = variantKey;
+
+  protected isSelected(variant: Variant): boolean { return this.selectedKeys().has(variantKey(variant)); }
+
+  protected includedLabel(variant: Variant): string {
+    if (this.savedKeys().has(variantKey(variant))) {
+      if (!this.isSelected(variant)) return 'Removal pending';
+      return this.review()?.reviewed ? 'Reviewed and included' : 'Included by attorney code';
+    }
+    return this.isSelected(variant) ? 'Addition pending' : '';
   }
 
-  visibleCandidates(review: Review): Candidate[] {
-    const additional = this.selected().filter(variant =>
-      !review.candidates.some(candidate => this.sameVariant(candidate.variant, variant))
-    );
-    return [...additional.map(variant => ({
-      variant, displayName: variant.nameNormalized, address: variant.addressKey, markCount: 0, evidence: 'Selected',
-    })), ...review.candidates];
-  }
-
-  toggleVariant(variant: Variant): void {
+  protected toggleVariant(variant: Variant): void {
+    this.reviewMessage.set('');
     this.selected.update(values => this.isSelected(variant)
-      ? values.filter(value => !this.sameVariant(value, variant))
+      ? values.filter(value => variantKey(value) !== variantKey(variant))
       : [...values, variant]);
   }
 
-  saveVariants(): void {
-    if (!this.review()) return;
+  protected saveVariants(): void {
+    const id = this.contactId();
+    if (!this.review() || id === null) return;
     const version = ++this.reviewVersion;
-    this.busyReview.set(true);
+    this.busySave.set(true);
+    this.reviewError.set('');
     this.reviewMessage.set('');
-    this.http.put<Review>(`${this.root}/contacts/${this.review()!.agentId}`, { variants: this.selected() }).subscribe({
-      next: review => {
-        if (version !== this.reviewVersion) return;
-        this.review.set(review);
-        this.selected.set(review.confirmed);
-        this.reviewMessage.set('Portfolio review saved.');
-        this.sample.set(null);
-        this.busyReview.set(false);
-      },
-      error: () => this.reviewFailure(version, 'Could not save these variants. Choose an address for any ambiguous name.'),
-    });
+    this.resetSample();
+    this.http.put<Review>(`${this.root}/contacts/${id}`, { variants: this.selected() })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: review => {
+          if (version !== this.reviewVersion) return;
+          this.setReview(review, true);
+          this.variantQuery.set('');
+          this.reviewMessage.set(review.confirmed.length ? 'Portfolio review saved.' : 'Saved without portfolio alerts. General registry updates remain eligible.');
+          this.busySave.set(false);
+        },
+        error: (error: HttpErrorResponse) => {
+          if (version !== this.reviewVersion) return;
+          this.reviewError.set(error.status === 400
+            ? 'A selected variant is no longer valid. Check the published names and addresses, then try again.'
+            : 'Could not save the portfolio review. Try again.');
+          this.busySave.set(false);
+        },
+      });
   }
 
-  showSample(topic: string): void {
-    if (!this.review()) return;
-    const version = ++this.reviewVersion;
-    this.busyReview.set(true);
-    this.reviewMessage.set('');
-    this.sample.set(null);
-    this.http.get<{ subject: string; html: string }>(`${this.root}/contacts/${this.review()!.agentId}/sample`, { params: { topic } }).subscribe({
-      next: result => {
-        if (version !== this.reviewVersion) return;
-        this.sample.set({
-          subject: result.subject,
-          url: this.sanitizer.bypassSecurityTrustResourceUrl('data:text/html;charset=utf-8,' + encodeURIComponent(result.html)),
-        });
-        this.busyReview.set(false);
-      },
-      error: (error: HttpErrorResponse) => this.reviewFailure(version, error.status === 404
-        ? 'No current entries for this topic and contact.'
-        : 'Could not render the sample email.'),
-    });
+  protected showSample(topic: string): void {
+    const id = this.contactId();
+    if (id === null) return;
+    this.resetSample();
+    const version = this.sampleVersion;
+    this.busySample.set(true);
+    this.http.get<{ subject: string; html: string }>(`${this.root}/contacts/${id}/sample`, { params: { topic } })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: result => {
+          if (version !== this.sampleVersion) return;
+          this.sample.set({
+            subject: result.subject,
+            url: this.sanitizer.bypassSecurityTrustResourceUrl('data:text/html;charset=utf-8,' + encodeURIComponent(result.html)),
+          });
+          this.busySample.set(false);
+        },
+        error: (error: HttpErrorResponse) => {
+          if (version !== this.sampleVersion) return;
+          this.sampleMessage.set(error.status === 404 ? 'No current entries for this topic and contact.' : 'Could not load the email preview.');
+          this.busySample.set(false);
+        },
+      });
   }
 
-  private reviewFailure(version: number, message: string): void {
-    if (version !== this.reviewVersion) return;
-    this.reviewMessage.set(message);
+  private setReview(review: Review, resetSelection: boolean): void {
+    if (resetSelection) {
+      this.knownCandidates.clear();
+      this.selected.set(review.confirmed);
+    }
+    review.candidates.forEach(candidate => this.knownCandidates.set(variantKey(candidate.variant), candidate));
+    this.review.set(review);
+    this.candidatePage.set(1);
+  }
+
+  private resetReview(): void {
+    this.reviewVersion++;
+    this.knownCandidates.clear();
+    this.review.set(null);
+    this.selected.set([]);
+    this.variantQuery.set('');
+    this.reviewError.set('');
+    this.reviewMessage.set('');
     this.busyReview.set(false);
+    this.busySave.set(false);
+    this.resetSample();
   }
 
-  private sameVariant(first: Variant, second: Variant): boolean {
-    return first.nameNormalized === second.nameNormalized && first.addressKey === second.addressKey;
+  private resetSample(): void {
+    this.sampleVersion++;
+    this.sample.set(null);
+    this.sampleMessage.set('');
+    this.busySample.set(false);
   }
 }

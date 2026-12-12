@@ -1,54 +1,23 @@
-<div class="admin-page">
-  <div class="page-header outreach-header">
-    <div><h1 class="page-title">Agent outreach</h1><p class="page-sub">Review IP Mitra contacts and campaign activity.</p></div>
-    <button type="button" class="btn-ghost" [disabled]="savingCampaign()" (click)="refresh()">Refresh progress</button>
-  </div>
-  @if (campaignError()) { <div class="alert-error" role="alert">{{ campaignError() }}</div> }
-  <app-admin-outreach-updates />
-  @if (campaign(); as status) {
-    <section class="campaign" aria-labelledby="campaign-heading">
-      <div class="campaign-heading"><div><h2 id="campaign-heading">Original launch campaign</h2>
-        <p>{{ status.completed ? 'The launch campaign is complete.' : status.enabled ? 'The scheduler runs between 10 am and 5 pm India time and prioritizes IP Mitra outreach when enabled.' : 'The launch campaign is paused.' }}</p></div>
-        <span class="campaign-state" [class.complete]="status.completed">{{ status.completed ? 'Complete' : status.enabled ? 'Scheduled' : 'Paused' }}</span></div>
-      @if (!status.completed) {
-        <label class="campaign-toggle">
-          <input type="checkbox" [checked]="status.enabled" [disabled]="savingCampaign()" (change)="setCampaignEnabled($any($event.target))" />
-          <span>Send automatic outreach emails</span>
-          @if (savingCampaign()) { <span role="status">Saving…</span> }
-        </label>
-      }
-      <div class="campaign-stats">
-        <div><strong>{{ status.sent }}</strong><span>Accepted by mail server</span></div>
-        <div><strong>{{ status.remaining }}</strong><span>Eligible records remaining</span></div>
-        <div><strong>{{ status.today }} / 50</strong><span>Attempts today</span></div>
-        <div><strong>{{ status.needsReview }}</strong><span>Attempts needing review</span></div>
-      </div>
-      <p class="campaign-note">Each agent receives at most one email. Agents with an active plan are excluded. Duplicate email addresses are contacted once. Attempts with uncertain delivery are not retried.</p>
-      @if (status.completed && status.notificationState === 'UNKNOWN') { <p class="campaign-note" role="alert">The completion notification could not be confirmed. Check the mail server.</p> }
-      @if (status.completed && status.notificationState === 'PENDING') { <p class="campaign-note">The admin completion notification is pending.</p> }
-    </section>
-  } @else if (!campaignError()) { <p role="status">Loading campaign progress…</p> }
-  <section class="message-section" aria-labelledby="message-heading">
-    <div><h2 id="message-heading">Campaign email</h2><p>Free Trademark Portfolio Management Software</p></div>
-    <button type="button" class="btn-ghost" (click)="showPreview()">{{ preview() ? 'Hide preview' : 'Preview email' }}</button>
-  </section>
-  @if (error()) { <div class="alert-error" role="alert">{{ error() }}</div> }
-  @if (preview()) { <iframe class="email-preview" title="Outreach email preview" sandbox [src]="preview()"></iframe> }
-  <section class="outreach-history" aria-labelledby="history-heading">
-    <div class="history-header"><h2 id="history-heading">Send history</h2><p class="page-sub">Image loads are estimates of opens; privacy protections and blocked images can affect them.</p></div>
-    @if (historyError()) { <div class="alert-error" role="alert">{{ historyError() }}</div> }
-    <div class="table-card outreach-table"><table class="data-table">
-      <thead><tr><th>Agent</th><th>Email</th><th>Subject</th><th>Sent / attempted</th><th>Status</th><th>Preview loaded</th><th>First image load</th></tr></thead>
-      <tbody>
-        @if (historyLoading()) { <tr><td colspan="7" class="empty-cell">Loading history…</td></tr> }
-        @else if (!history().length) { <tr><td colspan="7" class="empty-cell">No outreach attempts yet.</td></tr> }
-        @else { @for (item of history(); track $index) {
-          <tr><td class="cell-strong">{{ item.agentName || '—' }}</td><td>{{ item.email }}</td><td>{{ item.digestSubject || 'Original launch email' }}</td><td>{{ (item.acceptedAt || item.createdAt) | date:'dd MMM yyyy, h:mm a' }}</td>
-            <td>{{ statusLabel(item) }}</td><td>{{ item.digestPreviewedAt ? (item.digestPreviewedAt | date:'dd MMM yyyy, h:mm a') : '—' }}</td><td>{{ item.firstOpenedAt ? (item.firstOpenedAt | date:'dd MMM yyyy, h:mm a') : '—' }}</td></tr>
-        } }
-      </tbody>
-    </table></div>
-    <div class="pagination"><button type="button" class="btn-ghost" [disabled]="historyPage() === 0 || historyLoading()" (click)="changeHistoryPage(-1)">Previous</button>
-      <span class="page-info">Page {{ historyPage() + 1 }}</span><button type="button" class="btn-ghost" [disabled]="(historyPage() + 1) * pageSize >= historyTotal() || historyLoading()" (click)="changeHistoryPage(1)">Next</button></div>
-  </section>
+<div class="admin-page outreach-page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Agent outreach</h1>
+      <p class="page-sub">Manage email campaigns and review the portfolios used for personalized alerts.</p>
+    </div>
+  </header>
+
+  <nav class="campaign-links" aria-label="Outreach sections">
+    <a routerLink="registry-updates">
+      <strong>Registry &amp; portfolio updates</strong>
+      <span>Review contact matches, preview update emails, and manage sending.</span>
+    </a>
+    <a routerLink="launch-campaign">
+      <strong>Original launch campaign</strong>
+      <span>Check launch progress, scheduling, and send history.</span>
+    </a>
+    <a routerLink="campaign-email">
+      <strong>Campaign email</strong>
+      <span>Preview the email introducing the trademark portfolio software.</span>
+    </a>
+  </nav>
 </div>

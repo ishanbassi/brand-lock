@@ -87,10 +87,10 @@
       <section class="certificate-download-section" *ngIf="isRegisteredTrademark()" aria-labelledby="certificate-download-heading">
         <div class="certificate-download-copy">
           <h2 id="certificate-download-heading">Download this trademark certificate</h2>
-          <p>This trademark is registered. Use application no. {{ trademark?.applicationNo }} to get the official registration certificate.</p>
+          <p>Pay<span *ngIf="certificatePrice !== null"> ₹{{ certificatePrice }}</span> to get the official registration certificate.</p>
         </div>
         <button type="button" class="certificate-download-link" (click)="openCertificatePreview()">
-          Download certificate
+          Download certificate<span *ngIf="certificatePrice !== null"> · ₹{{ certificatePrice }}</span>
         </button>
       </section>
 
