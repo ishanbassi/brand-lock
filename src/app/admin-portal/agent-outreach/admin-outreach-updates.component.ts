@@ -11,12 +11,16 @@ import { OutreachPaginationComponent } from './outreach-pagination.component';
 
 interface OutreachStatus {
   enabled: boolean;
+  portfolioAlertsEnabled: boolean;
+  dailyLimit: number;
   accepted: number;
   needsReview: number;
   previewLoads: number;
   optOuts: number;
   registrations: number;
 }
+
+type SendingSettings = Pick<OutreachStatus, 'enabled' | 'portfolioAlertsEnabled' | 'dailyLimit'>;
 
 interface Contact { id: number; name: string; code: string; email: string; }
 interface Variant { nameNormalized: string; addressKey: string | null; }
@@ -153,10 +157,11 @@ export class AdminOutreachUpdatesComponent {
     });
   }
 
-  protected setEnabled(enabled: boolean): void {
+  protected saveSendingSettings(settings: Partial<SendingSettings>): void {
+    if (this.busyStatus()) return;
     this.busyStatus.set(true);
     this.statusError.set('');
-    this.http.put<OutreachStatus>(`${this.root}/settings`, { enabled }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.http.put<OutreachStatus>(`${this.root}/settings`, settings).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: status => { this.status.set(status); this.busyStatus.set(false); },
       error: () => { this.statusError.set('Could not save the sending setting.'); this.busyStatus.set(false); },
     });
@@ -260,10 +265,17 @@ export class AdminOutreachUpdatesComponent {
     this.reviewError.set('');
     this.reviewMessage.set('');
     this.resetSample();
-    this.http.put<Review>(`${this.root}/contacts/${id}`, { variants: this.selected() })
+    const selected = this.selected();
+    this.http.put<Review>(`${this.root}/contacts/${id}`, { variants: selected })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: review => {
           if (version !== this.reviewVersion) return;
+          const confirmed = new Set(review.confirmed.map(variantKey));
+          if (!review.reviewed || confirmed.size !== selected.length || selected.some(variant => !confirmed.has(variantKey(variant)))) {
+            this.reviewError.set('The saved portfolio could not be verified. Your selections are still shown; please try again.');
+            this.busySave.set(false);
+            return;
+          }
           this.setReview(review, true);
           this.variantQuery.set('');
           this.reviewMessage.set(review.confirmed.length ? 'Portfolio review saved.' : 'Saved without portfolio alerts. General registry updates remain eligible.');

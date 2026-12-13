@@ -22,11 +22,7 @@ export class MobileBottomNavbarComponent {
   }
 
   onConsultationClick(): void {
-    const message = encodeURIComponent('Hi! I would like a free consultation.');
-    window.open(
-      `https://wa.me/${this.whatsappNumber.replace(/\+/g, '')}?text=${message}`,
-      '_blank'
-    );
+    window.location.href = 'tel:+916239771006';
   }
 
 }

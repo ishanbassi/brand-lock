@@ -81,7 +81,7 @@
           <div class="detail-card" style="margin-top: 1.25rem;">
             <h2>Webhook events ({{ detail()!.events.length }})</h2>
             @if (detail()!.events.length === 0) {
-              <p class="muted">No events — this subscription never reached Razorpay, or none have arrived yet.</p>
+              <p class="muted">No webhook events recorded. Check the Razorpay webhook configuration if events are expected.</p>
             } @else {
               <table class="mini-table">
                 <thead><tr><th>Received</th><th>Type</th><th>Verified</th><th>Processed</th></tr></thead>
@@ -120,7 +120,7 @@
             @if (!isRazorpayBacked()) {
               <p class="act-hint">Nothing to sync — not backed by a Razorpay subscription.</p>
             } @else {
-              <p class="act-hint">Re-reads the subscription from Razorpay and applies its current state now.</p>
+              <p class="act-hint">Updates the subscription and recovers captured payments from Razorpay.</p>
             }
 
             <hr />

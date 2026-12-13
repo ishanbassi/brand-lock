@@ -26,7 +26,7 @@
           @if (status(); as metrics) { <p>{{ metrics.enabled ? 'Automatic sending enabled' : 'Automatic sending paused' }}</p> }
         </div>
         @if (status(); as metrics) {
-          <button type="button" class="btn-ghost" [disabled]="busyStatus()" (click)="setEnabled(!metrics.enabled)">
+          <button type="button" class="btn-ghost" [disabled]="busyStatus()" (click)="saveSendingSettings({ enabled: !metrics.enabled })">
             {{ metrics.enabled ? 'Pause sending' : 'Enable sending' }}
           </button>
         }
@@ -37,6 +37,22 @@
       }
       @if (busyStatus()) { <p role="status">{{ status() ? 'Updating sending status…' : 'Loading sending status…' }}</p> }
       @if (status(); as metrics) {
+        <div class="portfolio-setting">
+          <button type="button" class="btn-ghost" role="switch" [attr.aria-checked]="metrics.portfolioAlertsEnabled"
+            aria-label="Send portfolio alerts" aria-describedby="portfolio-alerts-help" [disabled]="busyStatus()"
+            (click)="saveSendingSettings({ portfolioAlertsEnabled: !metrics.portfolioAlertsEnabled })">
+            Portfolio alerts {{ metrics.portfolioAlertsEnabled ? 'on' : 'off' }}
+          </button>
+          <p id="portfolio-alerts-help" class="review-note">Turning this off pauses conflict, renewal and hearing emails for all contacts. New filing and journal emails stay eligible.</p>
+        </div>
+        <form class="search" (submit)="$event.preventDefault(); saveSendingSettings({ dailyLimit: dailyLimit.valueAsNumber })">
+          <label>Daily sending cap
+            <input #dailyLimit class="filter-input" type="number" min="1" max="2147483647" step="1" required
+              [value]="metrics.dailyLimit" [disabled]="busyStatus()" aria-describedby="daily-cap-help">
+          </label>
+          <button type="submit" class="btn-ghost" [disabled]="busyStatus()">Save daily cap</button>
+        </form>
+        <p id="daily-cap-help" class="review-note">Email attempts count toward the cap, including attempts from the launch campaign on the same day.</p>
         <dl class="metrics">
           <div><dt>Accepted by mail server</dt><dd>{{ metrics.accepted }}</dd></div>
           <div><dt>Delivery needs review</dt><dd>{{ metrics.needsReview }}</dd></div>

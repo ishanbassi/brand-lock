@@ -67,6 +67,8 @@
 .email-sample { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid #dce2ed; }
 .email-sample summary { cursor: pointer; font-weight: 650; color: #075985; }
 .email-sample h3 { margin: 1rem 0 .5rem; font-size: 1rem; }
+.portfolio-setting { margin-top: 1rem; }
+.portfolio-setting [aria-checked='true'] { color: #166534; }
 .metrics { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; margin: 1rem 0 0; }
 .metrics dt { color: #475569; font-size: .8125rem; }
 .metrics dd { margin: .1rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
