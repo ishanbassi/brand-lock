@@ -3,7 +3,7 @@
   <header class="page-header">
     <div>
       <h1 class="page-title">Registry &amp; portfolio updates</h1>
-      <p class="page-sub">Manage registry emails and personalized alerts for IP Mitra contacts.</p>
+      <p class="page-sub">Manage outreach contacts, registry emails, and portfolio alerts.</p>
     </div>
   </header>
 
@@ -52,7 +52,8 @@
           </label>
           <button type="submit" class="btn-ghost" [disabled]="busyStatus()">Save daily cap</button>
         </form>
-        <p id="daily-cap-help" class="review-note">Email attempts count toward the cap, including attempts from the launch campaign on the same day.</p>
+        <p id="daily-cap-help" class="review-note">The cap covers new filings, portfolio alerts, and same-day launch email attempts.</p>
+        <p class="review-note">Journal announcements use a separate schedule. The sender checks for a newly imported issue every minute, around the clock, while automatic sending is enabled.</p>
         <dl class="metrics">
           <div><dt>Accepted by mail server</dt><dd>{{ metrics.accepted }}</dd></div>
           <div><dt>Delivery needs review</dt><dd>{{ metrics.needsReview }}</dd></div>
@@ -175,9 +176,28 @@
   } @else {
     <section aria-labelledby="directory-heading">
       <div class="section-heading"><h2 id="directory-heading" #contactHeading tabindex="-1">Contact directory</h2></div>
+      <details class="email-sample">
+        <summary>Add an outreach contact</summary>
+        <p class="review-note">Added contacts can receive automatic journal and new filing updates. Review their portfolio to enable personalized alerts.</p>
+        <form #contactForm (submit)="$event.preventDefault(); addContact(contactForm)">
+          <fieldset class="search contact-fields" [disabled]="addingContact()">
+            <label>Full name <input class="filter-input" name="name" autocomplete="name" required maxlength="255"></label>
+            <label>Email <input class="filter-input" name="email" type="email" autocomplete="email" required maxlength="254"></label>
+            <label>Firm <input class="filter-input" name="company" autocomplete="organization" maxlength="255"></label>
+            <label>Phone <input class="filter-input" name="phone" type="tel" autocomplete="tel" maxlength="20"></label>
+            <label>Attorney code <input class="filter-input" name="code" maxlength="255"></label>
+            <label>Address <input class="filter-input" name="address" autocomplete="street-address" maxlength="255"></label>
+            <button type="submit" class="btn-ghost">{{ addingContact() ? 'Adding contact…' : 'Add contact' }}</button>
+          </fieldset>
+        </form>
+        @if (contactError()) { <p class="alert-error" role="alert">{{ contactError() }}</p> }
+        @if (addedContact(); as added) {
+          <p class="review-feedback" role="status">{{ added.name }} was added. <a routerLink="." [queryParams]="{ contact: added.id }" queryParamsHandling="merge">Review portfolio</a></p>
+        }
+      </details>
       <form class="search" (submit)="$event.preventDefault(); searchContacts(contactSearch.value)">
-        <label>Search IP Mitra contacts
-          <input #contactSearch class="filter-input" type="search" maxlength="200" [value]="query()" placeholder="Name, attorney code, or email">
+        <label>Search contacts
+          <input #contactSearch class="filter-input" type="search" maxlength="200" [value]="query()" placeholder="Name, firm, attorney code, or email">
         </label>
         <button type="submit" class="btn-ghost">Search</button>
         @if (query()) { <button type="button" class="btn-ghost" (click)="searchContacts('')">Clear search</button> }
@@ -188,7 +208,7 @@
       } @else if (busyContacts()) {
         <p role="status">Loading contacts…</p>
       } @else if (!contacts().length) {
-        <p role="status">{{ query() ? 'No contacts match this search.' : 'No IP Mitra contacts are available.' }}</p>
+        <p role="status">{{ query() ? 'No contacts match this search.' : 'No outreach contacts are available.' }}</p>
       } @else {
         <ul class="contacts">
           @for (contact of contacts(); track contact.id) {

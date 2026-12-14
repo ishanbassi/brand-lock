@@ -16,6 +16,7 @@
 .search label { display: grid; gap: .3rem; flex: 0 1 17rem; min-width: 0; font-size: .875rem; font-weight: 600; }
 .search .filter-input, .search .filter-select { width: 100%; max-width: none; min-width: 0; border-color: #8292a6; }
 .search input::placeholder { color: #566579; font-weight: 400; }
+.contact-fields { border: 0; padding: 0; min-width: 0; }
 
 .contacts { list-style: none; padding: 0; margin: 1rem 0 0; border-top: 1px solid #dce2ed; }
 .contacts li { border-bottom: 1px solid #dce2ed; }

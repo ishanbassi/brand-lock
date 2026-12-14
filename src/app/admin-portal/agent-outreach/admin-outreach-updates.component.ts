@@ -79,6 +79,9 @@ export class AdminOutreachUpdatesComponent {
   protected readonly candidatePage = signal(1);
   protected readonly statusError = signal('');
   protected readonly directoryError = signal('');
+  protected readonly contactError = signal('');
+  protected readonly addedContact = signal<Contact | null>(null);
+  protected readonly addingContact = signal(false);
   protected readonly reviewError = signal('');
   protected readonly reviewMessage = signal('');
   protected readonly sampleMessage = signal('');
@@ -183,6 +186,28 @@ export class AdminOutreachUpdatesComponent {
       queryParams: { page: page > 1 ? page : null },
       queryParamsHandling: 'merge',
       replaceUrl,
+    });
+  }
+
+  protected addContact(form: HTMLFormElement): void {
+    if (this.addingContact()) return;
+    const contact = Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, String(value).trim()]));
+    this.contactError.set('');
+    this.addedContact.set(null);
+    this.addingContact.set(true);
+    this.http.post<Contact>(`${this.root}/contacts`, contact).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: added => {
+        form.reset();
+        this.addedContact.set(added);
+        this.addingContact.set(false);
+        this.loadContacts();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.contactError.set(error.status === 409
+          ? 'This email is already on an agent record or has unsubscribed from outreach.'
+          : error.status === 400 ? 'Check the name, email address, and field lengths.' : 'Could not add the contact. Try again.');
+        this.addingContact.set(false);
+      },
     });
   }
 
