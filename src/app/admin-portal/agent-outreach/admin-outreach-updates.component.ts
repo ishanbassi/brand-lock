@@ -4,7 +4,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { distinctUntilChanged, map } from 'rxjs';
+import { distinctUntilChanged, forkJoin, map } from 'rxjs';
 import { ApplicationConfigService } from '../../core/config/application-config.service';
 import { AdminOutreachHistoryComponent } from './admin-outreach-history.component';
 import { OutreachPaginationComponent } from './outreach-pagination.component';
@@ -21,6 +21,13 @@ interface OutreachStatus {
 }
 
 type SendingSettings = Pick<OutreachStatus, 'enabled' | 'portfolioAlertsEnabled' | 'dailyLimit'>;
+
+interface TopicSetting {
+  topic: string;
+  enabled: boolean;
+  sendLimit: number;
+  minuteLimit: number | null;
+}
 
 interface Contact { id: number; name: string; code: string; email: string; }
 interface Variant { nameNormalized: string; addressKey: string | null; }
@@ -68,6 +75,7 @@ export class AdminOutreachUpdatesComponent {
   protected readonly pageSize = 20;
   protected readonly candidatePageSize = 8;
   protected readonly status = signal<OutreachStatus | null>(null);
+  protected readonly topicSettings = signal<TopicSetting[]>([]);
   protected readonly contacts = signal<Contact[]>([]);
   protected readonly contactId = signal<number | null>(null);
   protected readonly activeView = signal<'reviews' | 'history' | 'settings'>('reviews');
@@ -154,8 +162,11 @@ export class AdminOutreachUpdatesComponent {
   protected loadStatus(): void {
     this.busyStatus.set(true);
     this.statusError.set('');
-    this.http.get<OutreachStatus>(`${this.root}/status`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: status => { this.status.set(status); this.busyStatus.set(false); },
+    forkJoin({
+      status: this.http.get<OutreachStatus>(`${this.root}/status`),
+      topics: this.http.get<TopicSetting[]>(`${this.root}/settings/topics`),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ status, topics }) => { this.status.set(status); this.topicSettings.set(topics); this.busyStatus.set(false); },
       error: () => { this.statusError.set('Could not load the campaign status.'); this.busyStatus.set(false); },
     });
   }
@@ -167,6 +178,30 @@ export class AdminOutreachUpdatesComponent {
     this.http.put<OutreachStatus>(`${this.root}/settings`, settings).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: status => { this.status.set(status); this.busyStatus.set(false); },
       error: () => { this.statusError.set('Could not save the sending setting.'); this.busyStatus.set(false); },
+    });
+  }
+
+  protected topicLabel(topic: string): string {
+    return this.topics.find(entry => entry.key === topic)?.label ?? topic;
+  }
+
+  protected saveTopicBudget(topic: string, form: HTMLFormElement): void {
+    const data = new FormData(form);
+    const sendLimit = Number(data.get('sendLimit'));
+    const minuteLimit = data.has('minuteLimit') ? Number(data.get('minuteLimit')) : null;
+    this.saveTopicSetting(topic, { sendLimit, minuteLimit });
+  }
+
+  protected saveTopicSetting(topic: string, settings: Partial<Omit<TopicSetting, 'topic'>>): void {
+    if (this.busyStatus()) return;
+    this.busyStatus.set(true);
+    this.statusError.set('');
+    this.http.put<TopicSetting>(`${this.root}/settings/topics/${topic}`, settings).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: updated => {
+        this.topicSettings.update(rows => rows.map(row => row.topic === updated.topic ? updated : row));
+        this.busyStatus.set(false);
+      },
+      error: () => { this.statusError.set(`Could not save the settings for ${this.topicLabel(topic).toLowerCase()}.`); this.busyStatus.set(false); },
     });
   }
 

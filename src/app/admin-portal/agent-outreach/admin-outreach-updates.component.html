@@ -46,14 +46,40 @@
           <p id="portfolio-alerts-help" class="review-note">Turning this off pauses conflict, renewal and hearing emails for all contacts. New filing and journal emails stay eligible.</p>
         </div>
         <form class="search" (submit)="$event.preventDefault(); saveSendingSettings({ dailyLimit: dailyLimit.valueAsNumber })">
-          <label>Daily sending cap
+          <label>Shared daily cap
             <input #dailyLimit class="filter-input" type="number" min="1" max="2147483647" step="1" required
               [value]="metrics.dailyLimit" [disabled]="busyStatus()" aria-describedby="daily-cap-help">
           </label>
           <button type="submit" class="btn-ghost" [disabled]="busyStatus()">Save daily cap</button>
         </form>
-        <p id="daily-cap-help" class="review-note">The cap covers new filings, portfolio alerts, and same-day launch email attempts.</p>
-        <p class="review-note">Journal announcements use a separate schedule. The sender checks for a newly imported issue every minute, around the clock, while automatic sending is enabled.</p>
+        <p id="daily-cap-help" class="review-note">New filings, portfolio alerts, and same-day launch email attempts share this cap. Each update type also has its own limit below.</p>
+        <section aria-labelledby="topic-settings-heading" class="topic-settings">
+          <h3 id="topic-settings-heading">Email types</h3>
+          <p class="review-note">Journal sending starts after import and skips recipients of the previous issue. Other email types skip recipients who received that type this week or last week, using India time.</p>
+          @for (policy of topicSettings(); track policy.topic) {
+            <fieldset class="topic-setting">
+              <legend>{{ topicLabel(policy.topic) }}</legend>
+              <button type="button" class="btn-ghost" role="switch" [attr.aria-checked]="policy.enabled"
+                [attr.aria-label]="'Send ' + topicLabel(policy.topic).toLowerCase()" [disabled]="busyStatus()"
+                (click)="saveTopicSetting(policy.topic, { enabled: !policy.enabled })">
+                {{ policy.enabled ? 'On' : 'Off' }}
+              </button>
+              <form #topicBudget class="search" (submit)="$event.preventDefault(); saveTopicBudget(policy.topic, topicBudget)">
+                <label>{{ policy.topic === 'NEW_JOURNAL' ? 'Emails per issue' : 'Emails per day' }}
+                  <input class="filter-input" name="sendLimit" type="number" min="1" max="2147483647" step="1" required
+                    [value]="policy.sendLimit" [disabled]="busyStatus()">
+                </label>
+                @if (policy.minuteLimit !== null) {
+                  <label>Emails per minute
+                    <input class="filter-input" name="minuteLimit" type="number" min="1" max="2147483647" step="1" required
+                      [value]="policy.minuteLimit" [disabled]="busyStatus()">
+                  </label>
+                }
+                <button type="submit" class="btn-ghost" [disabled]="busyStatus()">Save budget</button>
+              </form>
+            </fieldset>
+          }
+        </section>
         <dl class="metrics">
           <div><dt>Accepted by mail server</dt><dd>{{ metrics.accepted }}</dd></div>
           <div><dt>Delivery needs review</dt><dd>{{ metrics.needsReview }}</dd></div>

@@ -17,6 +17,10 @@
 .search .filter-input, .search .filter-select { width: 100%; max-width: none; min-width: 0; border-color: #8292a6; }
 .search input::placeholder { color: #566579; font-weight: 400; }
 .contact-fields { border: 0; padding: 0; min-width: 0; }
+.topic-settings { margin: 1.5rem 0; display: grid; gap: .6rem; }
+.topic-settings h3, .topic-setting .search { margin: 0; }
+.topic-setting { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem 1rem; min-width: 0; border: 1px solid #dce2ed; padding: .75rem; }
+.topic-setting legend { font-weight: 600; padding: 0 .3rem; }
 
 .contacts { list-style: none; padding: 0; margin: 1rem 0 0; border-top: 1px solid #dce2ed; }
 .contacts li { border-bottom: 1px solid #dce2ed; }
