@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { IFirmFiling } from '../../models/firm-filing.model';
-import { TrademarkService } from '../shared/services/trademark.service';
+import { HomeContentService } from '../home-v2/home-content.service';
 
 /**
  * "Our Recent Filings" — a moving strip of the logos this firm has actually filed with the
@@ -16,11 +17,10 @@ import { TrademarkService } from '../shared/services/trademark.service';
   templateUrl: './recent-filings-marquee.component.html',
   styleUrl: './recent-filings-marquee.component.scss',
 })
-export class RecentFilingsMarqueeComponent implements OnInit {
-  filings: IFirmFiling[] = [];
-  loading = true;
-  baseUrl = environment.BaseApiUrl;
+export class RecentFilingsMarqueeComponent {
+  readonly filings = signal<IFirmFiling[]>([]);
   imageBaseUrl = environment.TrademarkImageBaseUrl;
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Two passes over the same filings, so the loop restarts on an identical frame. */
   marqueeRuns = [0, 1];
@@ -33,29 +33,21 @@ export class RecentFilingsMarqueeComponent implements OnInit {
 
   private readonly SECONDS_PER_TILE = 4;
 
-  constructor(private trademarkService: TrademarkService) {}
-
-  ngOnInit(): void {
-    this.trademarkService.firmRecentFilings(20).subscribe({
-      next: filings => {
-        this.filings = filings ?? [];
-        this.loading = false;
-      },
-      // A marketing strip is not worth an error state — if the registry data is unavailable the
-      // section simply does not render.
-      error: () => {
-        this.filings = [];
-        this.loading = false;
-      },
+  constructor(homeContent: HomeContentService) {
+    afterNextRender(() => {
+      homeContent.filings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: filings => this.filings.set(filings),
+        error: () => this.filings.set([]),
+      });
     });
   }
 
   get visible(): boolean {
-    return this.filings.length >= this.MIN_TILES;
+    return this.filings().length >= this.MIN_TILES;
   }
 
   get marqueeDuration(): string {
-    return `${this.filings.length * this.SECONDS_PER_TILE}s`;
+    return `${this.filings().length * this.SECONDS_PER_TILE}s`;
   }
 
   /**

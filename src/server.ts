@@ -12,6 +12,8 @@ import { ALL_CITY_SLUGS } from './app/pages/trademark-city-page/city-data';
 import { ALL_INDUSTRY_SLUGS } from './app/pages/trademark-industry-page/industry-data';
 import { ALL_COMPARISON_SLUGS } from './app/pages/comparison-page/comparison-data';
 import { guideSlugs } from './app/pages/guide-page/guide-sources';
+import type { HomeRenderContext } from './app/home-v2/home-content';
+import { homeArticlesEndpoint, homeFilingsEndpoint, readHomeArticles } from './server/home-content';
 
 let staticUrls: string[] = [];
 
@@ -69,6 +71,9 @@ app.get('/articles', (_req, res) => res.redirect(301, '/blogs'));
 // to /iso/:city (see STATIC_PAGES below). Google still has dozens of the old URLs indexed
 // as soft 404s; redirecting preserves that link equity instead of sending crawlers to a 404.
 app.get('/iso-9001/:city', (req, res) => res.redirect(301, `/iso/${req.params['city']}`));
+
+app.get(homeArticlesEndpoint.path, homeArticlesEndpoint.handler);
+app.get(homeFilingsEndpoint.path, homeFilingsEndpoint.handler);
 
 export function walk(dir: string, urlPath = '') {
   const files = fs.readdirSync(dir);
@@ -453,9 +458,27 @@ app.get('/og-image-proxy', (req, res) => {
 // the displayed stats update interval; a stale copy can cover a slow or failed refresh for an hour.
 const PAGE_FRESH_MS = 5 * 60 * 1000;
 const PAGE_STALE_MS = PAGE_FRESH_MS + 60 * 60 * 1000;
-const pageHtmlCache = new Map<string, { html: string; renderedAt: number }>();
-const pageRefreshes = new Map<string, Promise<{ html: string; renderedAt: number }>>();
+type RenderedPage = { html: string; renderedAt: number; cacheable: boolean };
+type SsrContext = HomeRenderContext & { statusCode?: number; host: string };
+const pageHtmlCache = new Map<string, RenderedPage>();
+const pageRefreshes = new Map<string, Promise<RenderedPage>>();
 const pageRefreshRetryAt = new Map<string, number>();
+
+function isHomepage(req: express.Request) {
+  return /^\/(?:home\/?)?$/i.test(req.originalUrl.split('?')[0]);
+}
+
+function createSsrContext(req: express.Request): SsrContext {
+  return {
+    host: (req.headers['x-forwarded-host'] as string) || req.headers.host || '',
+    homeArticles: isHomepage(req) ? readHomeArticles() : undefined,
+  };
+}
+
+function setPageTiming(res: express.Response, cache: 'HIT' | 'STALE' | 'MISS' | 'BYPASS', renderStartedAt?: number) {
+  const render = renderStartedAt === undefined ? '' : `, ssr;dur=${Math.round(performance.now() - renderStartedAt)}`;
+  res.append('Server-Timing', `pageCache;desc="${cache}"${render}`);
+}
 
 function cacheablePage(req: express.Request): string | null {
   // Public, anonymous pages only. This middleware is mounted at `/**`, which strips the matched
@@ -476,19 +499,21 @@ function cacheablePage(req: express.Request): string | null {
   return requestedPath === '/' || isPublicTrendsPage ? requestedPath : null;
 }
 
-function renderPublicPage(req: express.Request, key: string): Promise<{ html: string; renderedAt: number }> {
+function renderPublicPage(req: express.Request, key: string): Promise<RenderedPage> {
   const existing = pageRefreshes.get(key);
   if (existing) return existing;
 
   const refresh = (async () => {
-    const context: { statusCode?: number; host?: string } = { host: 'trademarx.in' };
+    const context = createSsrContext(req);
     // Angular creates its web Request synchronously, before a stale page is sent to the visitor.
     const response = await angularApp.handle(req, context);
     if (!response || response.status !== 200 || context.statusCode && context.statusCode !== 200 || response.headers.has('set-cookie')) {
       throw new Error(`Cannot cache SSR response for ${key}: ${response?.status ?? 'empty'}`);
     }
-    const page = { html: await response.text(), renderedAt: Date.now() };
-    pageHtmlCache.set(key, page);
+    // Let the next visit render the article links once the first background fetch completes.
+    const cacheable = key !== '/' || context.homeArticles !== undefined;
+    const page = { html: await response.text(), renderedAt: Date.now(), cacheable };
+    if (cacheable) pageHtmlCache.set(key, page);
     pageRefreshRetryAt.delete(key);
     return page;
   })()
@@ -514,11 +539,14 @@ app.use('/**', (req, res, next) => {
     // The cache only admits anonymous public pages, so an edge cache may keep a short fresh copy
     // and serve the last good render during an upstream refresh. This is essential for trends:
     // a cache miss can otherwise make every visitor wait on a large aggregation.
-    const sendPage = (page: { html: string }) => {
-      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+    const sendPage = (page: RenderedPage) => {
+      res.setHeader('Cache-Control', page.cacheable
+        ? 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600'
+        : 'no-store');
       res.type('html').send(page.html);
     };
     if (cached && age < PAGE_FRESH_MS) {
+      setPageTiming(res, 'HIT');
       sendPage(cached);
       return;
     }
@@ -526,11 +554,16 @@ app.use('/**', (req, res, next) => {
       if (Date.now() >= (pageRefreshRetryAt.get(cacheKey) ?? 0)) {
         void renderPublicPage(req, cacheKey).catch(err => console.error(`SSR refresh failed for ${cacheKey}:`, err));
       }
+      setPageTiming(res, 'STALE');
       sendPage(cached);
       return;
     }
+    const startedAt = performance.now();
     void renderPublicPage(req, cacheKey)
-      .then(sendPage)
+      .then(page => {
+        setPageTiming(res, 'MISS', startedAt);
+        sendPage(page);
+      })
       .catch(next);
     return;
   }
@@ -542,9 +575,8 @@ app.use('/**', (req, res, next) => {
   // for. The agent portal is served on its own subdomain, and a route guard that only reads
   // window.location would let the server render agent pages for the main site before the
   // browser ever corrects it.
-  const ssrContext: { statusCode?: number; host?: string } = {
-    host: (req.headers['x-forwarded-host'] as string) || req.headers.host || '',
-  };
+  const startedAt = performance.now();
+  const ssrContext = createSsrContext(req);
 
   angularApp
     .handle(req, ssrContext)
@@ -557,6 +589,7 @@ app.use('/**', (req, res, next) => {
       // Response.status is read-only, so re-wrap when the app asked for a different code.
       const finalResponse =
         status && status !== response.status ? new Response(response.body, { status, headers: response.headers }) : response;
+      setPageTiming(res, 'BYPASS', startedAt);
       return writeResponseToNodeResponse(finalResponse, res);
     })
     .catch(next);

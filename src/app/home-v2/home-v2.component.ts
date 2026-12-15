@@ -1,13 +1,13 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, PLATFORM_ID, Renderer2 } from '@angular/core';
+import {
+  afterNextRender, AfterViewInit, Component, DestroyRef, ElementRef, inject, Inject, makeStateKey,
+  OnDestroy, OnInit, PLATFORM_ID, Renderer2, REQUEST_CONTEXT, signal, TransferState,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RatingReviewComponent } from '../rating-review/rating-review.component';
 import { RecentFilingsMarqueeComponent } from '../recent-filings-marquee/recent-filings-marquee.component';
-import { DashboardHeaderComponent } from '../dashboard-header/dashboard-header.component';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Blog } from '../../models/blog.model';
 import { environment } from '../../environments/environment';
-import { BlogService } from '../shared/services/blog-service.service';
 import { Meta, Title } from '@angular/platform-browser';
-import dayjs from 'dayjs/esm';
 import { SharedModule } from '../shared/shared.module';
 import { CountUpDirective } from '../shared/directives/count-up.directive';
 import { LeadFormComponent } from '../lead-form/lead-form.component';
@@ -16,9 +16,12 @@ import { FaqComponent } from '../faq/faq.component';
 import { MobileBottomNavbarComponent } from '../mobile-bottom-navbar/mobile-bottom-navbar.component';
 import { SkeletonComponent } from '../shared/skeleton/skeleton.component';
 import { SeoService } from '../shared/services/seo.service';
+import type { HomeArticle, HomeRenderContext } from './home-content';
+import { HomeContentService } from './home-content.service';
 
 /** Canonical address of the homepage. Trailing slash is significant — it must match exactly one form. */
 const HOME_URL = 'https://trademarx.in/';
+const HOME_ARTICLES_STATE = makeStateKey<HomeArticle[] | null>('home-articles');
 
 @Component({
   selector: 'app-home-v2',
@@ -32,7 +35,11 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
   private observer!: IntersectionObserver;
   private unlisteners: Array<() => void> = [];
   private schemaScript?: HTMLScriptElement;
-  blogs?: Blog;
+  private readonly homeContent = inject(HomeContentService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly transferState = inject(TransferState);
+  private readonly requestContext = inject(REQUEST_CONTEXT) as HomeRenderContext | null;
+  readonly articles = signal<HomeArticle[] | null>(null);
   blogBaseUrl = `${environment.BaseBlogUrl}`;
 
   homeFaqs = [
@@ -59,7 +66,6 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
   ];
 
   constructor(
-    private blogService: BlogService,
     private title: Title,
     private meta: Meta,
     private seo: SeoService,
@@ -69,6 +75,13 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
     @Inject(DOCUMENT) private document: Document,
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
+    afterNextRender(() => {
+      if (this.articles()) return;
+      this.homeContent.articles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: articles => this.articles.set(articles),
+        error: () => this.articles.set([]),
+      });
+    });
   }
 
   ngAfterViewInit(): void {
@@ -206,7 +219,16 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
   }
 
   ngOnInit(): void {
-    this.blogService.getLatestBlogs(3).subscribe(res => this.blogs = this.convertDateFromServer(res));
+    if (this.isBrowser) {
+      this.articles.set(this.transferState.get(HOME_ARTICLES_STATE, null));
+      this.transferState.remove(HOME_ARTICLES_STATE);
+    } else {
+      const snapshot = this.requestContext?.homeArticles;
+      if (snapshot) {
+        this.articles.set(snapshot);
+        this.transferState.set(HOME_ARTICLES_STATE, snapshot);
+      }
+    }
     this.title.setTitle('Trademark Registration Online Portal | Trademarx');
     this.meta.updateTag({ name: 'description', content: 'Search 30L+ trademarks instantly. File your application online in 10 minutes. Govt-approved. Used by 10,000+ businesses across India.' });
     this.meta.updateTag({ name: 'keywords', content: 'trademark registration, iso certification, msme registration, import export code, business registration services, trademark registration india, iso certification india, online business services' });
@@ -297,19 +319,5 @@ export class HomeV2Component implements AfterViewInit, OnDestroy, OnInit {
     this.document.head.appendChild(script);
     this.schemaScript = script;
   }
-  
-    convertDateFromServer(blog: Blog): Blog {
-      blog.data = blog.data.map(d => {
-        return {
-          ...d,
-          createdAt: d.createdAt ? dayjs(d.createdAt) : undefined,
-          updatedAt:d.updatedAt ? dayjs(d.updatedAt) : undefined,
-        }
-      })
-      return blog
-  
-    }
-  
-
 }
 

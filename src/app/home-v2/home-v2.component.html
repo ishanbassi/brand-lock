@@ -291,23 +291,21 @@
             <h2>Latest Articles</h2>
             <p>Read our latest blogs on business growth & scalablity.</p>
         </div>
-        <div class="solutions-grid" *ngIf="blogs; else blogsSkeleton">
-            <a [routerLink]="'/blogs/'+blog.slug" class="solution-card" *ngFor="let blog of blogs.data">
-                <div class="solution-card-img-block">
-                    <img loading="lazy" [src]="blogBaseUrl+ blog?.featuredImage?.formats?.small?.url"
-                        [title]="blog?.title" [alt]="blog?.title">
+        <div class="solutions-grid" *ngIf="articles() as latestArticles; else blogsSkeleton">
+            <a [routerLink]="['/blogs', article.slug]" class="solution-card" *ngFor="let article of latestArticles">
+                <div class="solution-card-img-block" *ngIf="article.imagePath">
+                    <img loading="lazy" [src]="blogBaseUrl + article.imagePath" [alt]="article.title">
                 </div>
 
                 <h3>
-                    {{blog.title}}
+                    {{article.title}}
 
                 </h3>
-                <p>{{blog.excerpt}}</p>
-                <button [routerLink]="'/blogs/'+blog.slug" class="btn-link">Learn More <i
-                        class="fas fa-arrow-right"></i></button>
+                <p>{{article.excerpt}}</p>
+                <span class="btn-link">Learn More <i class="fas fa-arrow-right"></i></span>
             </a>
-
         </div>
+        <p *ngIf="articles()?.length === 0"><a routerLink="/blogs">Browse all articles</a></p>
         <ng-template #blogsSkeleton>
             <div class="solutions-grid">
                 <div class="solution-card" *ngFor="let i of [1,2,3]">

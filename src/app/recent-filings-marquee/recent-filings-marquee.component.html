@@ -6,15 +6,14 @@
     </div>
   </div>
 
-  <!-- Two identical runs slide by exactly one run width, so the loop restarts on a frame that
-       matches the one before it. Duplicated in the template so the strip is populated under SSR. -->
+  <!-- Two identical runs slide by one run width so the end and start frames match. -->
   <div class="filings-marquee">
     <div class="marquee-track" [ngStyle]="{ '--marquee-duration': marqueeDuration }">
 
       <div class="marquee-run" *ngFor="let run of marqueeRuns; let isClone = index"
            [attr.aria-hidden]="isClone ? 'true' : null">
 
-        <a class="filing-tile" *ngFor="let f of filings"
+        <a class="filing-tile" *ngFor="let f of filings()"
            [routerLink]="f.url"
            [class.is-missing]="isMissing(f)"
            [attr.tabindex]="isClone ? -1 : null">
