@@ -12,6 +12,7 @@ interface CampaignStatus {
   sent: number;
   needsReview: number;
   today: number;
+  dailyLimit: number;
   notificationState: string;
 }
 
@@ -50,6 +51,22 @@ export class AdminOutreachLaunchComponent {
       },
       error: () => {
         this.error.set('Could not save the sending setting. Refresh to confirm its current state.');
+        this.busy.set(false);
+      },
+    });
+  }
+
+  protected setDailyLimit(dailyLimit: number): void {
+    if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 2147483647) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.http.put<{ dailyLimit: number }>(`${this.endpoint}/settings`, { dailyLimit }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: settings => {
+        this.campaign.update(status => status && { ...status, dailyLimit: settings.dailyLimit });
+        this.busy.set(false);
+      },
+      error: () => {
+        this.error.set('Could not save the daily limit. Refresh to confirm its current state.');
         this.busy.set(false);
       },
     });

@@ -23,9 +23,15 @@
       <dl class="campaign-stats">
         <div><dt>Accepted by mail server</dt><dd>{{ status.sent }}</dd></div>
         <div><dt>Eligible records remaining</dt><dd>{{ status.remaining }}</dd></div>
-        <div><dt>Attempts today</dt><dd>{{ status.today }} / 50</dd></div>
+        <div><dt>Attempts today</dt><dd>{{ status.today }} / {{ status.dailyLimit }}</dd></div>
         <div><dt>Attempts needing review</dt><dd>{{ status.needsReview }}</dd></div>
       </dl>
+      <form class="search" (submit)="$event.preventDefault(); setDailyLimit(dailyLimit.valueAsNumber)">
+        <label for="launch-daily-limit">Daily launch email limit</label>
+        <input #dailyLimit id="launch-daily-limit" class="filter-input" type="number" min="1" max="2147483647" step="1" required
+          [value]="status.dailyLimit" [disabled]="busy()">
+        <button type="submit" class="btn-ghost" [disabled]="busy()">Save limit</button>
+      </form>
       @if (!status.completed) {
         <button type="button" class="btn-ghost" [disabled]="busy()" (click)="setEnabled(!status.enabled)">
           {{ status.enabled ? 'Pause sending' : 'Enable sending' }}

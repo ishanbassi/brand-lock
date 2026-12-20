@@ -1,11 +1,13 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { SeoService } from '../shared/services/seo.service';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
+import { SubscriptionPlan } from '../../models/billing.model';
+import { agentStartingPlan } from './agent-starting-plan';
 import {
   ApiConsumerRegistration,
   ApiConsumerRegistrationResult,
@@ -36,6 +38,23 @@ export class DeveloperPortalComponent implements OnInit, OnDestroy {
   result = signal<ApiConsumerRegistrationResult | null>(null);
   keyCopied = signal(false);
   snippetCopied = signal(false);
+  readonly startingPlan = signal<SubscriptionPlan | null>(null);
+  private pricingRequest?: Subscription;
+  readonly startingPrice = computed(() => {
+    const plan = this.startingPlan();
+    return plan ? `₹${(plan.monthlyEquivalentPaise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : null;
+  });
+  readonly startingLimit = computed(() => {
+    const limit = this.startingPlan()?.entitlements?.PORTFOLIO_SIZE?.limit;
+    return limit == null ? 'unlimited marks' : `up to ${limit.toLocaleString('en-IN')} marks`;
+  });
+  readonly billingDetail = computed(() => {
+    const plan = this.startingPlan();
+    if (!plan) return '';
+    return plan.billingInterval === 'ANNUAL'
+      ? `₹${(plan.amountPaise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })} billed annually`
+      : 'billed monthly';
+  });
 
   // Absolute, not bare paths: the API answers on admin.trademarx.in, so a reader who copies a
   // path off this page and appends it to the domain they are reading it on gets a 404.
@@ -94,6 +113,10 @@ export class DeveloperPortalComponent implements OnInit, OnDestroy {
    * what SSR emits before this runs.
    */
   ngOnInit(): void {
+    this.pricingRequest = this.developerPortalDataService.agentPlans().subscribe({
+      next: plans => this.startingPlan.set(agentStartingPlan(plans)),
+      error: () => this.startingPlan.set(null),
+    });
       const title = 'Free Trademark Search API for India — Trademarks & Journal Data | Trademarx';
     // Kept under ~155 chars so Google shows the whole sentence rather than clipping mid-word.
     const description =
@@ -148,6 +171,7 @@ export class DeveloperPortalComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.pricingRequest?.unsubscribe();
     this.seo.removeJsonLd(SCHEMA_ID);
     this.seo.removeCanonical();
   }

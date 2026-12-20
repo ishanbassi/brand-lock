@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SubscriptionPlan } from '../../../models/billing.model';
 
 export interface ApiConsumerRegistration {
   name: string;
@@ -27,5 +28,9 @@ export class DeveloperPortalDataService {
 
   register(data: ApiConsumerRegistration): Observable<ApiConsumerRegistrationResult> {
     return this.http.post<ApiConsumerRegistrationResult>(`${this.base}/developer-portal/register`, data);
+  }
+
+  agentPlans(): Observable<SubscriptionPlan[]> {
+    return this.http.get<SubscriptionPlan[]>(`${this.base}/agent-portal/public/plans`);
   }
 }
