@@ -301,7 +301,7 @@ export class AdminAgentImportsComponent implements OnInit {
             ? purgeRecord
               ? 'File deleted and record removed'
               : 'File deleted'
-            : 'No stored file was found — the record was updated',
+            : res.sharedWorkbook ? 'File retained for the other worksheet imports' : 'No stored file was found — the record was updated',
         );
         this.busyId.set(null);
         this.confirmDeleteId.set(null);

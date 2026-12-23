@@ -59,8 +59,8 @@
               <td class="muted">#{{ b.tmAgentId }}</td>
               <td>
                 @if (hasIgnoredSheets(b)) {
-                  <span class="badge badge--danger" title="The parser reads only the first sheet — the rest were ignored">
-                    {{ b.sheetCount }} ⚠
+                  <span class="muted" title="Workbook contains multiple worksheets">
+                    {{ b.sheetCount }}
                   </span>
                 } @else {
                   <span class="muted">{{ b.sheetCount ?? '—' }}</span>
@@ -137,8 +137,7 @@
                     @if (hasIgnoredSheets(b)) {
                       <div class="detail-block">
                         <p class="detail-warn">
-                          ⚠ This workbook has {{ b.sheetCount }} sheets and the parser read only the first.
-                          The remaining {{ (b.sheetCount ?? 1) - 1 }} were never imported.
+                          This workbook has {{ b.sheetCount }} sheets. This import batch covers {{ b.sheetIndex != null ? 'sheet ' + (b.sheetIndex + 1) : 'the automatically detected sheet' }}.
                         </p>
                       </div>
                     }

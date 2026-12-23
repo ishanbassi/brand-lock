@@ -62,8 +62,8 @@ export class AdminAgentImportService {
    *                    are the audit trail for what was imported, and stay useful after the file
    *                    itself is gone.
    */
-  deleteImport(id: number, purgeRecord = false): Observable<{ fileDeleted: boolean; recordPurged: boolean }> {
-    return this.http.delete<{ fileDeleted: boolean; recordPurged: boolean }>(
+  deleteImport(id: number, purgeRecord = false): Observable<{ fileDeleted: boolean; recordPurged: boolean; sharedWorkbook?: boolean }> {
+    return this.http.delete<{ fileDeleted: boolean; recordPurged: boolean; sharedWorkbook?: boolean }>(
       `${this.resourceUrl}/${id}?purgeRecord=${purgeRecord}`,
     );
   }
