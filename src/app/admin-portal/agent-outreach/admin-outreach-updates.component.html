@@ -157,7 +157,7 @@
 
           <div class="save-area">
             <button type="button" class="btn-ghost save-button"
-              [disabled]="busyReview() || busySave() || selectedCount() > 30 || (match.reviewed && !hasChanges())" (click)="saveVariants()">
+              [disabled]="busyReview() || busySave() || busyConflictSend() || selectedCount() > 30 || (match.reviewed && !hasChanges())" (click)="saveVariants()">
               {{ busySave() ? 'Saving review…' : selectedCount() ? 'Save portfolio review' : 'Save without portfolio alerts' }}
             </button>
             <div class="save-copy">
@@ -172,6 +172,17 @@
         }
         @if (reviewMessage()) { <p class="review-feedback" role="status">{{ reviewMessage() }}</p> }
         @if (reviewError()) { <p class="alert-error" role="alert">{{ reviewError() }}</p> }
+
+        @if (!match.sharedMailbox) {
+          <div class="save-area">
+            <button type="button" class="btn-ghost" (click)="sendConflictEmail()"
+              [disabled]="busyConflictSend() || busyReview() || busySave() || !match.reviewed || !match.confirmed.length || hasChanges()">
+              {{ busyConflictSend() ? 'Checking and sending…' : 'Send conflict email' }}
+            </button>
+            <span class="review-note">Save the portfolio review first. Sending uses the existing eligibility and email limits.</span>
+          </div>
+          @if (conflictSendMessage()) { <p class="review-feedback" role="status">{{ conflictSendMessage() }}</p> }
+        }
 
         <details class="email-sample">
           <summary>Email preview for this contact</summary>
@@ -257,7 +268,7 @@
 <ng-template #variantRow let-candidate>
   <label class="candidate">
     <input type="checkbox" [checked]="isSelected(candidate.variant)"
-      [disabled]="busyReview() || busySave()" (change)="toggleVariant(candidate.variant)">
+      [disabled]="busyReview() || busySave() || busyConflictSend()" (change)="toggleVariant(candidate.variant)">
     <span class="variant-details">
       <strong>{{ candidate.displayName }}</strong>
       @if (candidate.address) { <span>{{ candidate.address }}</span> }

@@ -43,6 +43,7 @@ interface Review {
   candidates: Candidate[];
   moreCandidates: boolean;
 }
+type ConflictSendResult = 'CONTACT_NOT_FOUND' | 'REVIEW_REQUIRED' | 'NOT_ELIGIBLE' | 'NO_CONFLICT' | 'ACCEPTED' | 'DELIVERY_UNCONFIRMED' | 'PREPARATION_FAILED';
 
 function variantKey(variant: Variant): string {
   return JSON.stringify([variant.nameNormalized, variant.addressKey]);
@@ -98,6 +99,8 @@ export class AdminOutreachUpdatesComponent {
   protected readonly busySave = signal(false);
   protected readonly busyContacts = signal(false);
   protected readonly busySample = signal(false);
+  protected readonly busyConflictSend = signal(false);
+  protected readonly conflictSendMessage = signal('');
   protected readonly sample = signal<{ subject: string; url: SafeResourceUrl } | null>(null);
   protected readonly selectedCount = computed(() => this.selected().length);
   protected readonly hasChanges = computed(() =>
@@ -311,7 +314,9 @@ export class AdminOutreachUpdatesComponent {
   }
 
   protected toggleVariant(variant: Variant): void {
+    if (this.busyConflictSend()) return;
     this.reviewMessage.set('');
+    this.conflictSendMessage.set('');
     this.selected.update(values => this.isSelected(variant)
       ? values.filter(value => variantKey(value) !== variantKey(variant))
       : [...values, variant]);
@@ -319,11 +324,12 @@ export class AdminOutreachUpdatesComponent {
 
   protected saveVariants(): void {
     const id = this.contactId();
-    if (!this.review() || id === null) return;
+    if (!this.review() || id === null || this.busyConflictSend()) return;
     const version = ++this.reviewVersion;
     this.busySave.set(true);
     this.reviewError.set('');
     this.reviewMessage.set('');
+    this.conflictSendMessage.set('');
     this.resetSample();
     const selected = this.selected();
     this.http.put<Review>(`${this.root}/contacts/${id}`, { variants: selected })
@@ -347,6 +353,36 @@ export class AdminOutreachUpdatesComponent {
             ? 'A selected variant is no longer valid. Check the published names and addresses, then try again.'
             : 'Could not save the portfolio review. Try again.');
           this.busySave.set(false);
+        },
+      });
+  }
+
+  protected sendConflictEmail(): void {
+    const id = this.contactId();
+    const review = this.review();
+    if (id === null || !review?.reviewed || !review.confirmed.length || this.hasChanges() || this.busyConflictSend()) return;
+    this.conflictSendMessage.set('');
+    this.busyConflictSend.set(true);
+    this.http.post<ConflictSendResult>(`${this.root}/contacts/${id}/conflict-email`, {})
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: result => {
+          if (this.contactId() !== id) return;
+          const messages: Record<ConflictSendResult, string> = {
+            ACCEPTED: 'Conflict email accepted by the mail server.',
+            DELIVERY_UNCONFIRMED: 'Delivery could not be confirmed. Check outreach history before trying again.',
+            PREPARATION_FAILED: 'The email could not be prepared. Try again later.',
+            NO_CONFLICT: 'No eligible new conflicts were found for this portfolio.',
+            NOT_ELIGIBLE: 'This contact cannot receive a conflict email right now. Check sending settings, limits, recipient timing, and previous sends.',
+            REVIEW_REQUIRED: 'Save a valid portfolio review before sending.',
+            CONTACT_NOT_FOUND: 'This contact is no longer available.',
+          };
+          this.conflictSendMessage.set(messages[result] ?? 'Could not determine the send result. Check outreach history.');
+          this.busyConflictSend.set(false);
+        },
+        error: () => {
+          if (this.contactId() !== id) return;
+          this.conflictSendMessage.set('The result could not be confirmed. Check outreach history before trying again.');
+          this.busyConflictSend.set(false);
         },
       });
   }
@@ -395,6 +431,8 @@ export class AdminOutreachUpdatesComponent {
     this.reviewMessage.set('');
     this.busyReview.set(false);
     this.busySave.set(false);
+    this.busyConflictSend.set(false);
+    this.conflictSendMessage.set('');
     this.resetSample();
   }
 
