@@ -23,6 +23,28 @@
     </p>
   }
 
+  <details class="table-card" (toggle)="$any($event.target).open && loadOverages()">
+    <summary>Portfolios above plan size</summary>
+    <p class="muted">Agents can continue adding marks. Use these details to follow up manually.</p>
+    @if (overageLoading()) { <p role="status">Loading portfolios…</p> }
+    @else if (overageError()) { <p class="alert-error" role="alert">{{ overageError() }}</p><button type="button" class="act" (click)="loadOverages(overagePage())">Retry</button> }
+    @else if (!overages().length) { <p>No portfolios are above their plan size.</p> }
+    @else {
+      <table class="data-table">
+        <thead><tr><th>Agent</th><th>Contact</th><th>Plan</th><th>Live marks</th><th>Plan size</th></tr></thead>
+        <tbody>@for (row of overages(); track row.agentId) {
+          <tr><td>{{ row.firm || row.name || ('Agent ' + row.agentId) }}</td><td>{{ row.email || '—' }}<br>{{ row.phone || '' }}</td>
+            <td>{{ row.plan || '—' }}</td><td>{{ row.marks | number }}</td><td>{{ row.planLimit | number }}</td></tr>
+        }</tbody>
+      </table>
+      <div class="pagination">
+        <button type="button" class="btn-ghost" [disabled]="overagePage() === 0" (click)="loadOverages(overagePage() - 1)">Previous</button>
+        <span>{{ overagePage() * 25 + 1 }}–{{ overagePage() * 25 + overages().length }} of {{ overageTotal() }}</span>
+        <button type="button" class="btn-ghost" [disabled]="(overagePage() + 1) * 25 >= overageTotal()" (click)="loadOverages(overagePage() + 1)">Next</button>
+      </div>
+    }
+  </details>
+
   <!-- STATUS FILTER -->
   <div class="filter-bar">
     <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">

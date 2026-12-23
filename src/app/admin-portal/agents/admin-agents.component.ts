@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { AdminAgentService, AgentActivitySummary, AgentActivityDetail } from '../services/admin-agent.service';
+import { AdminAgentService, AgentActivitySummary, AgentActivityDetail, PortfolioOverage } from '../services/admin-agent.service';
 import { HostContextService } from '../../shared/services/host-context.service';
 import { environment } from '../../../environments/environment';
 import {
@@ -36,6 +36,11 @@ export class AdminAgentsComponent implements OnInit {
   selectedAgent = signal<IAdminAgent | null>(null);
   activityDetail = signal<AgentActivityDetail | null>(null);
   detailLoading = signal(false);
+  overages = signal<PortfolioOverage[]>([]);
+  overagePage = signal(0);
+  overageTotal = signal(0);
+  overageLoading = signal(false);
+  overageError = signal('');
 
   // New accounts are approved automatically, so show all statuses by default.
   statusFilter = '';
@@ -59,6 +64,21 @@ export class AdminAgentsComponent implements OnInit {
         this.popularFeatures.set(result.features);
       },
       error: () => this.activityError.set('Could not load activity. Refresh the page to try again.'),
+    });
+  }
+
+  loadOverages(page = 0): void {
+    this.overageLoading.set(true);
+    this.overageError.set('');
+    this.adminAgentService.portfolioOverages(page).subscribe({
+      next: rows => {
+        if (page > 0 && !rows.length) { this.loadOverages(page - 1); return; }
+        this.overagePage.set(page);
+        this.overages.set(rows);
+        this.overageTotal.set(rows[0]?.total ?? 0);
+        this.overageLoading.set(false);
+      },
+      error: () => { this.overageError.set('Could not load portfolios above plan size.'); this.overageLoading.set(false); },
     });
   }
 
